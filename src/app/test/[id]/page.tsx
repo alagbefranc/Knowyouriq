@@ -14,7 +14,7 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
   }
   if (view.completed) redirect(`/result/${id}`);
   return (
-    <main>
+    <main className="lesson">
       <TestRunner attemptId={view.id} questions={view.questions} answeredIds={view.answeredIds} goal={view.goal} />
     </main>
   );

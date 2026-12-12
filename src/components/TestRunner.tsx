@@ -3,10 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Glyph } from "@/components/Glyph";
+import { Says, TopBar } from "@/components/Lesson";
 import { GOAL_IDS, GOALS, isGoal, type GoalId } from "@/lib/goals";
 import { SKILL_LABELS, SKILLS, type PublicQuestion } from "@/lib/questions";
-
-const LETTERS = ["A", "B", "C", "D", "E"];
 
 async function post(url: string, body?: unknown) {
   const response = await fetch(url, {
@@ -19,22 +18,7 @@ async function post(url: string, body?: unknown) {
   return data;
 }
 
-/** Progress as the form's timing track: one mark per question, in groups of five. */
-function Marks(props: { total: number; done: number; current?: boolean }) {
-  const groups = Array.from({ length: props.total / 5 }, (_, g) => g);
-  return (
-    <div className="marks" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={props.total} aria-valuenow={props.done}>
-      {groups.map((g) => (
-        <span key={g}>
-          {[0, 1, 2, 3, 4].map((k) => {
-            const n = g * 5 + k;
-            return <i key={k} data-s={n < props.done ? "done" : n === props.done && props.current ? "now" : undefined} />;
-          })}
-        </span>
-      ))}
-    </div>
-  );
-}
+const GOAL_ICONS: Record<GoalId, string> = { "ai-work": "wrench", compare: "star", sharp: "fire", curious: "key" };
 
 export function TestRunner(props: { attemptId: string; questions: PublicQuestion[]; answeredIds: string[]; goal: string | null }) {
   const { attemptId, questions } = props;
@@ -110,52 +94,64 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
     }
   }
 
-  async function choose(choice: number) {
-    if (!question || selected !== null) return;
-    setSelected(choice);
+  // Their lesson flow: tap a card to select it (it can still be changed), then confirm in the bottom bar.
+  const [saving, setSaving] = useState(false);
+  async function submit() {
+    if (!question || selected === null || saving) return;
+    setSaving(true);
     setError(null);
     try {
       await post(`/api/attempts/${attemptId}/answers`, {
         questionId: question.id,
-        choice,
+        choice: selected,
         ms: performance.now() - shownAt.current,
       });
       const next = questions[index + 1];
       if (!next || next.skill !== question.skill) setSectionDone(SKILL_LABELS[question.skill]);
       setIndex(index + 1);
     } catch (cause) {
-      setSelected(null);
       setError(cause instanceof Error ? cause.message : "Could not save your answer. Try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
   if (intro === "goal") {
     return (
-      <div className="stack">
-        <span className="label">Before we start</span>
-        <h1>What brings you here?</h1>
-        <div className="opts" role="radiogroup" aria-label="What brings you here?">
-          {GOAL_IDS.map((id, i) => (
-            <button key={id} className="opt" role="radio" aria-checked={goal === id} aria-pressed={goal === id} data-testid="goal" onClick={() => setGoalChoice(id)}>
-              <span className="chip">{LETTERS[i]}</span>
-              <span>{GOALS[id].label}</span>
-            </button>
-          ))}
+      <>
+        <TopBar value={0.5} label="Getting started" />
+        <div className="lesson-body">
+          <Says>What brings you here?</Says>
+          <div className="opts" role="radiogroup" aria-label="What brings you here?">
+            {GOAL_IDS.map((id) => (
+              <button key={id} className="opt" role="radio" aria-checked={goal === id} data-testid="goal" onClick={() => setGoalChoice(id)}>
+                <img className="ico" src={`/art/sprites/${GOAL_ICONS[id]}.webp`} alt="" width={34} height={34} />
+                <span>{GOALS[id].label}</span>
+              </button>
+            ))}
+          </div>
+          {error && <p className="error" role="alert">{error}</p>}
         </div>
-        <button className="btn btn-primary" disabled={!goal || savingGoal} onClick={saveGoal}>Continue</button>
-        {error && <p className="error" role="alert">{error}</p>}
-      </div>
+        <div className="foot">
+          <button className="btn btn-primary" disabled={!goal || savingGoal} onClick={saveGoal}>Continue</button>
+        </div>
+      </>
     );
   }
 
   if (intro === "reassure" && goal) {
     return (
-      <div className="stack center">
-        <img className="quo beat" style={{ "--s": 0.92 } as React.CSSProperties} src="/art/quo-thinking.webp" alt="" width={210} height={210} />
-        <h1 className="beat" style={{ "--d": "50ms", "--y": "8px" } as React.CSSProperties}>You are in the right place</h1>
-        <p className="muted beat" style={{ "--d": "90ms", "--y": "4px" } as React.CSSProperties} data-testid="reassure">{GOALS[goal].reassure}</p>
-        <button className="btn btn-primary" onClick={() => setIntro(null)}>Start the test</button>
-      </div>
+      <>
+        <TopBar value={0.75} label="Getting started" />
+        <div className="lesson-body middle center">
+          <img className="quo beat" style={{ "--s": 0.92 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={190} height={190} />
+          <h1 className="beat" style={{ "--d": "50ms", "--y": "8px" } as React.CSSProperties}>You are in the right place</h1>
+          <p className="muted beat" style={{ "--d": "90ms", "--y": "4px" } as React.CSSProperties} data-testid="reassure">{GOALS[goal].reassure}</p>
+        </div>
+        <div className="foot">
+          <button className="btn btn-primary" onClick={() => setIntro(null)}>Start the test</button>
+        </div>
+      </>
     );
   }
 
@@ -163,40 +159,50 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
     const last = index >= questions.length;
     const finished = questions[index - 1]!.skill;
     return (
-      <div className="stack" key={`done-${index}`}>
+      <>
+        <TopBar value={index / questions.length} label="Questions answered" />
         {/* Seen five times a test: the artwork leads, the words follow in shrinking gaps, done in about 300ms. */}
-        <Marks total={questions.length} done={index} />
-        <div className="world world-tall beat" style={{ "--s": 0.97 } as React.CSSProperties}>
-          <img src={`/art/worlds/${finished}.webp`} alt="" width={960} height={640} />
+        <div className="lesson-body middle center" key={`done-${index}`}>
+          <div className="world world-tall beat" style={{ "--s": 0.97, width: "100%" } as React.CSSProperties}>
+            <img src={`/art/worlds/${finished}.webp`} alt="" width={960} height={640} />
+          </div>
+          <h1 className="beat" style={{ "--d": "50ms", "--y": "8px" } as React.CSSProperties}>
+            Section complete: <mark>{sectionDone}</mark>
+          </h1>
+          <div className="stats beat" style={{ "--d": "90ms", "--y": "4px" } as React.CSSProperties}>
+            <div className="stat"><span>Sections</span><strong>{index / 5} of 5</strong></div>
+            <div className="stat" data-c="blue"><span>To go</span><strong>{last ? "All done" : `${questions.length - index} questions`}</strong></div>
+          </div>
         </div>
-        <span className="label">World {index / 5} of 5 cleared</span>
-        <h1 className="beat" style={{ "--d": "50ms", "--y": "8px" } as React.CSSProperties}>
-          Section complete: <mark>{sectionDone}</mark>
-        </h1>
-        <p className="muted beat" style={{ "--d": "90ms", "--y": "4px" } as React.CSSProperties}>{last ? "That was the last one." : `${questions.length - index} questions to go.`}</p>
-        <button className="btn btn-primary" onClick={() => setSectionDone(null)}>
-          {last ? "See my result" : "Continue"}
-        </button>
-      </div>
+        <div className="foot">
+          <button className="btn btn-primary" onClick={() => setSectionDone(null)}>
+            {last ? "See my result" : "Continue"}
+          </button>
+        </div>
+      </>
     );
   }
 
   if (!question) {
     return (
-      <div className="stack center">
-        <img className="quo" src="/art/quo-detective.webp" alt="" width={210} height={210} />
-        <h1>Scoring your answers</h1>
-        <ul className="marking" aria-live="polite">
-          {SKILLS.map((skill, i) => (
-            <li key={skill} data-done={i < marked}>
-              <i aria-hidden="true" />
-              <span>{SKILL_LABELS[skill]}</span>
-              <span className="caption">{i < marked ? "Scored" : i === marked ? "Scoring" : ""}</span>
-            </li>
-          ))}
-        </ul>
-        {error && <p className="error" role="alert">{error}</p>}
-      </div>
+      <>
+        <span />
+        <div className="lesson-body middle center">
+          <div className="ring" aria-hidden="true" />
+          <h1>Scoring your answers</h1>
+          <ul className="marking" aria-live="polite">
+            {SKILLS.map((skill, i) => (
+              <li key={skill} data-done={i < marked}>
+                <i aria-hidden="true" />
+                <span>{SKILL_LABELS[skill]}</span>
+                <span className="caption">{i < marked ? "Scored" : i === marked ? "Scoring" : ""}</span>
+              </li>
+            ))}
+          </ul>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+        <span />
+      </>
     );
   }
 
@@ -207,23 +213,20 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
   };
 
   return (
-    <div className="stack">
-      <div className="world">
-        <img src={`/art/worlds/${question.skill}.webp`} alt="" width={960} height={640} />
-        <div className="row label">
-          <span>{SKILL_LABELS[question.skill]}</span>
-          <span data-testid="position">{index + 1} of {questions.length}</span>
-        </div>
-      </div>
-      <Marks total={questions.length} done={index} current />
-      <div className="stack enter" key={`${question.id}-${memorizing ? "show" : "ask"}`}>
+    <>
+      <TopBar
+        value={index / questions.length}
+        label="Questions answered"
+        count={<span className="count" data-testid="position">{index + 1} of {questions.length}</span>}
+      />
+      <div className="lesson-body enter" key={`${question.id}-${memorizing ? "show" : "ask"}`}>
+        <span className="tag" data-skill={question.skill}>{SKILL_LABELS[question.skill]}</span>
         {memorizing && question.memorize ? (
           <>
             <p className="prompt">Remember these</p>
             <div className="tray" data-testid="memorize">{strip(question.memorize.items)}</div>
             <div className="countdown" style={{ "--ms": `${question.memorize.ms}ms` } as React.CSSProperties} />
             <p className="caption center-text">You have {Math.round(question.memorize.ms / 1000)} seconds. Take your time.</p>
-            <button className="btn btn-secondary" data-testid="ready" onClick={endMemorizing}>I have got it</button>
           </>
         ) : (
           <>
@@ -236,18 +239,25 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
                   className="opt"
                   data-testid="option"
                   aria-pressed={selected === choice}
-                  disabled={selected !== null}
-                  onClick={() => choose(choice)}
+                  disabled={saving}
+                  onClick={() => setSelected(choice)}
                 >
-                  <span className="chip">{LETTERS[choice]}</span>
                   <Glyph token={option} size="lg" />
+                  <span className="chip">{choice + 1}</span>
                 </button>
               ))}
             </div>
           </>
         )}
+        {error && <p className="error" role="alert">{error}</p>}
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-    </div>
+      <div className="foot">
+        {memorizing ? (
+          <button className="btn btn-primary" data-testid="ready" onClick={endMemorizing}>I have got it</button>
+        ) : (
+          <button className="btn btn-primary" data-testid="submit" disabled={selected === null || saving} onClick={submit}>Continue</button>
+        )}
+      </div>
+    </>
   );
 }

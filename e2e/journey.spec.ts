@@ -1,14 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { beginTest, startTrial, takeTest } from "./helpers";
+import { answer, beginTest, openTrial, start, startTrial, takeTest } from "./helpers";
 
 test("landing states the price and renewal, and does not start the test for under-18s", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("pricing-notice")).toContainText("$3.99 today for 7 days. Then $39.99 every 4 weeks until you cancel.");
   // The fee is also mentioned right at the start question, before any effort is spent.
   await expect(page.getByText("Your score and report need a paid plan")).toBeVisible();
-  await page.getByRole("button", { name: "I am under 18" }).click();
+  await page.getByRole("link", { name: "Get started" }).click();
+  await page.getByRole("radio", { name: "Under 18" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("KnowYourIQ is for people aged 18 or older.")).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/start$/);
 });
 
 test("landing samples are labelled as samples", async ({ page }) => {
@@ -34,6 +36,7 @@ test("visitor takes the test, hits the paywall with no score shown, pays, and re
   expect(scoring).toEqual([JSON.stringify({ completed: true })]);
 
   // Paywall: terms sit with the button, and the button is locked until consent is given.
+  await openTrial(page);
   await expect(page.getByTestId("terms")).toContainText("$3.99 today for 7 days. Then $39.99 every 4 weeks until you cancel.");
   await expect(page.getByTestId("terms")).toContainText(/renews on \d{1,2} \w+ \d{4}/);
   // The trial is laid out as dates before anything is agreed: today, the reminder, the renewal.
@@ -69,16 +72,15 @@ test("the report cannot be opened without paying", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/result/${id}$`));
   await page.goto(`/certificate/${id}?name=Jordan`);
   await expect(page).toHaveURL(new RegExp(`/result/${id}$`));
-  await expect(page.getByRole("button", { name: "Start 7-day trial" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unlock my score" })).toBeVisible();
 });
 
 test("a refresh mid-test resumes at the same question", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "25 to 34" }).click();
+  await start(page);
   await beginTest(page);
   for (let n = 1; n <= 3; n += 1) {
     await expect(page.getByTestId("position")).toHaveText(`${n} of 25`);
-    await page.getByTestId("option").first().click();
+    await answer(page);
   }
   await expect(page.getByTestId("position")).toHaveText("4 of 25");
   await page.reload();
@@ -92,11 +94,10 @@ test("the browser never receives answer keys", async ({ page }) => {
       bodies.push(await response.text().catch(() => ""));
     }
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "25 to 34" }).click();
+  await start(page);
   await beginTest(page);
   await expect(page.getByTestId("position")).toHaveText("1 of 25");
-  await page.getByTestId("option").first().click();
+  await answer(page);
   await expect(page.getByTestId("position")).toHaveText("2 of 25");
   expect(bodies.length).toBeGreaterThan(0);
   for (const body of bodies) expect(body).not.toMatch(/"answer"\s*:/);
@@ -109,8 +110,7 @@ test("an unknown test link shows a way back, not an error", async ({ page }) => 
 });
 
 test("the goal chosen before the test shapes the reassurance and the recommended course", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "18 to 24" }).click();
+  await start(page, "18 to 24");
   await page.getByRole("radio", { name: "Get ready for AI training work" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByTestId("reassure")).toContainText("AI training work");

@@ -27,43 +27,43 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   if (subscribed) redirect(`/report/${id}`);
 
   return (
-    <main>
-      <div className="stack center">
-        <img className="quo beat" style={{ "--s": 0.9 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={210} height={210} />
-        <span className="label">{answered} of {QUESTION_COUNT} answered</span>
-        <h1 className="beat" style={{ "--d": "60ms", "--y": "8px" } as React.CSSProperties}>
-          Your score is <mark>ready</mark>
-        </h1>
-        <p className="muted">We have scored all five worlds. Unlock your report to see how you did.</p>
-      </div>
-      <section className="panel" aria-label="Your locked result" data-testid="locked">
-        <span className="label">Your estimate</span>
-        <div className="locked-score" role="img" aria-label="Locked until you unlock your report">
-          <span className="tile tile-q tile-lg">?</span>
-          <span className="tile tile-q tile-lg">?</span>
-          <span className="tile tile-q tile-lg">?</span>
-        </div>
-        <span className="label">Your report includes</span>
-        <ul className="includes">
-          <li>Your score estimate and its likely range</li>
-          <li>How you compare with other test takers</li>
-          <li>Your result in each of the five skills</li>
-          <li>Your strongest and weakest skills</li>
-          <li>Your cognitive style</li>
-          <li>A certificate with your name</li>
-          <li>{COURSES.length} courses on getting AI training work</li>
-        </ul>
-      </section>
+    <main className="super">
       <Paywall
         attemptId={id}
-        heading={`Unlock your score: ${formatMoney(PLAN.trialPriceCents)} for ${PLAN.trialDays} days`}
+        heading={`${formatMoney(PLAN.trialPriceCents)} for ${PLAN.trialDays} days`}
         terms={termsLine()}
         renewsOn={formatDate(addDays(new Date(), PLAN.trialDays))}
         remindOn={formatDate(addDays(new Date(), PLAN.reminderDay))}
         dueToday={formatMoney(PLAN.trialPriceCents)}
         renewalPrice={formatMoney(PLAN.renewalPriceCents)}
         consentLabel={consentLabel()}
-      />
+      >
+        <div className="stack center">
+          <img className="quo beat" style={{ "--s": 0.9 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={190} height={190} />
+          <span className="label">{answered} of {QUESTION_COUNT} answered</span>
+          <h1 className="beat" style={{ "--d": "60ms", "--y": "8px" } as React.CSSProperties}>
+            Your score is <mark>ready</mark>
+          </h1>
+          <p className="muted">We have scored all five sections. Unlock your report to see how you did.</p>
+        </div>
+        <section className="panel" aria-label="Your locked result" data-testid="locked">
+          <div className="locked-score" role="img" aria-label="Locked until you unlock your report">
+            <span className="tile tile-q tile-lg">?</span>
+            <span className="tile tile-q tile-lg">?</span>
+            <span className="tile tile-q tile-lg">?</span>
+          </div>
+          <span className="label">Your report includes</span>
+          <ul className="includes">
+            <li>Your score estimate and its likely range</li>
+            <li>How you compare with other test takers</li>
+            <li>Your result in each of the five skills</li>
+            <li>Your strongest and weakest skills</li>
+            <li>Your cognitive style</li>
+            <li>A certificate with your name</li>
+            <li>{COURSES.length} courses on getting AI training work</li>
+          </ul>
+        </section>
+      </Paywall>
     </main>
   );
 }

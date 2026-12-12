@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { beginTest, takeTest } from "../e2e/helpers";
+import { beginTest, openTrial, start, takeTest } from "../e2e/helpers";
 import { BUDGETS } from "./budgets";
 
 const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1] as number;
@@ -36,13 +36,13 @@ test("landing page paints fast and ships little JavaScript", async ({ page }) =>
 });
 
 test("answering a question feels instant", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "25 to 34" }).click();
+  await start(page);
   await beginTest(page);
   const timings: number[] = [];
   for (let n = 1; n <= 4; n += 1) {
     await expect(page.getByTestId("position")).toHaveText(`${n} of 25`);
-    await expect(page.getByTestId("option").first()).toBeVisible();
+    await page.getByTestId("option").first().click();
+    await expect(page.getByTestId("submit")).toBeEnabled();
     // Timed inside the page, from the tap to the counter changing, so the
     // number is the app's own latency and not the test driver's.
     const elapsed = await page.evaluate(
@@ -57,7 +57,7 @@ test("answering a question feels instant", async ({ page }) => {
             resolve(performance.now() - started);
           });
           observer.observe(position, { childList: true, characterData: true, subtree: true });
-          (document.querySelector('[data-testid="option"]') as HTMLElement).click();
+          (document.querySelector('[data-testid="submit"]') as HTMLElement).click();
         }),
     );
     timings.push(Math.round(elapsed));
@@ -95,6 +95,7 @@ test("checkout API is fast", async ({ request }) => {
 
 test("paying to seeing the confirmation takes under two seconds", async ({ page }) => {
   await takeTest(page);
+  await openTrial(page);
   await page.getByLabel(/I agree to be charged \$39\.99/).check();
   const started = Date.now();
   await page.getByRole("button", { name: "Start 7-day trial" }).click();

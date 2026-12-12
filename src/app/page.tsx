@@ -1,6 +1,5 @@
 import { BellCurve } from "@/components/BellCurve";
 import { Certificate } from "@/components/Certificate";
-import { StartForm } from "@/components/StartForm";
 import { formatMoney, PLAN, termsLine } from "@/lib/billing";
 import { COURSE_DISCLAIMER, COURSE_MINUTES, COURSES, LESSON_COUNT } from "@/lib/courses";
 import { QUESTION_COUNT, SKILL_LABELS, SKILLS } from "@/lib/questions";
@@ -12,26 +11,38 @@ export default function Landing() {
   return (
     <main>
       {/* First-run hero: the artwork leads, headline and copy follow. The start question stays still so it can be tapped at once. */}
-      <div className="hero first-run">
-        <img className="beat" style={{ "--s": 0.96 } as React.CSSProperties} src="/art/hero.webp" alt="" width={800} height={800} fetchPriority="high" />
+      <div className="cluster first-run" aria-hidden="true">
+        <img className="quo beat" style={{ "--s": 0.94 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={230} height={230} fetchPriority="high" />
+        <img className="toy beat" style={{ left: "4%", top: 24, "--d": "120ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/gem.webp" alt="" width={62} height={62} />
+        <img className="toy beat" style={{ right: "5%", top: 10, "--d": "160ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/star.webp" alt="" width={62} height={62} />
+        <img className="toy beat" style={{ left: "8%", top: 150, "--d": "200ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/key.webp" alt="" width={62} height={62} />
+        <img className="toy beat" style={{ right: "7%", top: 146, "--d": "240ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/cube.webp" alt="" width={62} height={62} />
       </div>
-      <div className="stack center hero-copy first-run">
+      <div className="stack center first-run">
         <h1 className="beat" style={{ "--d": "90ms", "--y": "10px" } as React.CSSProperties}>
           How sharp are you <mark>today?</mark>
         </h1>
         <p className="muted beat" style={{ "--d": "150ms", "--y": "6px" } as React.CSSProperties}>
-          {QUESTION_COUNT} picture puzzles across five worlds. About 10 minutes.
+          {QUESTION_COUNT} picture puzzles across five skills. About 10 minutes.
         </p>
       </div>
-      <StartForm />
+      <div className="stack" id="start">
+        <a className="btn btn-primary" href="/start">Get started</a>
+      </div>
       <p className="caption center-text">
         Free to take. Your score and report need a paid plan, {formatMoney(PLAN.trialPriceCents)} to start. <a href="#plan">See the plan</a>
       </p>
 
+      <div className="strip" aria-label="The five skills">
+        {SKILLS.map((skill) => (
+          <span key={skill}><img src={`/art/worlds/${skill}.webp`} alt="" width={30} height={30} loading="lazy" />{SKILL_LABELS[skill]}</span>
+        ))}
+      </div>
+
       <section className="stack">
         <h2>Three steps to your score</h2>
         <ol className="steps">
-          <li><span className="tile tile-sm">1</span><div><strong>Play the test</strong><p className="muted">{QUESTION_COUNT} puzzles in five worlds: patterns, numbers, spatial, verbal and memory.</p></div></li>
+          <li><span className="tile tile-sm">1</span><div><strong>Play the test</strong><p className="muted">{QUESTION_COUNT} puzzles in five sections: patterns, numbers, spatial, verbal and memory.</p></div></li>
           <li><span className="tile tile-sm">2</span><div><strong>Unlock your score</strong><p className="muted">Your estimate, its likely range, and how you compare with other test takers.</p></div></li>
           <li><span className="tile tile-sm">3</span><div><strong>See your strengths</strong><p className="muted">A result for each skill, your cognitive style, and a certificate with your name.</p></div></li>
         </ol>
@@ -104,7 +115,7 @@ export default function Landing() {
         <p>
           Taking the test is free. Seeing your score and report needs a paid plan: <strong>{termsLine()}</strong>
         </p>
-        <a className="btn btn-primary" href="#start">Start the free test</a>
+        <a className="btn btn-primary" href="/start">Start the free test</a>
       </section>
       <p className="caption">
         Your result is an estimate of reasoning ability from an online test, for education and entertainment. It is not a clinical assessment.

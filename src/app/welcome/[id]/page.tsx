@@ -17,13 +17,13 @@ export default async function WelcomePage({ params }: { params: Promise<{ id: st
   }
   if (plan.status === "ended") redirect(`/result/${id}`);
   return (
-    <main>
+    <main className="super">
       <div className="stack center">
         <img className="quo beat" style={{ "--s": 0.9 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={210} height={210} />
         <h1 className="beat" style={{ "--d": "60ms", "--y": "8px" } as React.CSSProperties}>
           You are <mark>in</mark>
         </h1>
-        <p className="muted">Your trial has started. Everything below is unlocked.</p>
+        <p className="muted">Your trial has started. Go to Account any time to view or cancel your plan.</p>
       </div>
       <section className="panel">
         <span className="label">Unlocked</span>
