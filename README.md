@@ -56,3 +56,7 @@ npm run cf:preview        # http://localhost:8787, mock payments
 ```
 
 `PAYMENTS_MODE` is not set for the deployed Worker, so checkout there answers 503 until a real payment processor is wired in.
+
+## Design references (Refero)
+
+`.mcp.json` connects Claude Code sessions on this repository to Refero, a library of real product screens and flows. The token is not in the repository. In cloud sessions it is saved on the environment as a network secret for `api.refero.design`; on your own computer, set `REFERO_MCP_TOKEN` before starting Claude Code.
