@@ -59,6 +59,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         heading={`Unlock your score: ${formatMoney(PLAN.trialPriceCents)} for ${PLAN.trialDays} days`}
         terms={termsLine()}
         renewsOn={formatDate(addDays(new Date(), PLAN.trialDays))}
+        remindOn={formatDate(addDays(new Date(), PLAN.reminderDay))}
+        dueToday={formatMoney(PLAN.trialPriceCents)}
+        renewalPrice={formatMoney(PLAN.renewalPriceCents)}
         consentLabel={consentLabel()}
       />
     </main>

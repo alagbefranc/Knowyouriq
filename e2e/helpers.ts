@@ -5,6 +5,7 @@ export async function takeTest(page: Page, pick = 0) {
   await page.goto("/");
   await page.getByRole("button", { name: "25 to 34" }).click();
   await expect(page).toHaveURL(/\/test\//);
+  await beginTest(page);
 
   for (let n = 1; n <= 25; n += 1) {
     await expect(page.getByTestId("position")).toHaveText(`${n} of 25`);
@@ -21,8 +22,20 @@ export async function takeTest(page: Page, pick = 0) {
   return page.url().split("/").pop() as string;
 }
 
+/** Answers the one question asked before the test and passes the reassurance screen. */
+export async function beginTest(page: Page, goal = "Keep my mind sharp") {
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByRole("radio", { name: goal }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Start the test" }).click();
+}
+
 export async function startTrial(page: Page) {
   await page.getByLabel(/I agree to be charged \$39\.99/).check();
   await page.getByRole("button", { name: "Start 7-day trial" }).click();
+  // A welcome screen confirms the purchase and where to cancel, then leads to the report.
+  await expect(page).toHaveURL(/\/welcome\//);
+  await expect(page.getByTestId("welcome-terms")).toContainText(/renews on .* for \$39\.99.*cancel in two taps/i);
+  await page.getByRole("link", { name: "See my report" }).click();
   await expect(page).toHaveURL(/\/report\//);
 }

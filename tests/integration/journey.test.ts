@@ -5,7 +5,7 @@ import { addDays } from "@/lib/billing";
 import { AppError } from "@/lib/errors";
 import { QUESTIONS } from "@/lib/questions";
 import {
-  cancelPlan, checkout, completeAttempt, completeLesson, getLearning, getLockedResult, getPlan, getReport, startAttempt, submitAnswer, viewAttempt, type Deps,
+  cancelPlan, checkout, completeAttempt, completeLesson, getLearning, getLockedResult, getPlan, getReport, setGoal, startAttempt, submitAnswer, viewAttempt, type Deps,
 } from "@/lib/service";
 import { MemoryStore } from "@/lib/store";
 
@@ -177,11 +177,20 @@ describe("courses", () => {
     expect(await codeOf(() => getLearning(id, deps))).toBe("subscription_required");
     expect(await codeOf(() => completeLesson({ attemptId: id, lessonId: "rubrics-1" }, deps))).toBe("subscription_required");
   });
+  it("recommend the course that fits the goal chosen before the test", async () => {
+    const id = await takeTest(15);
+    expect(await codeOf(() => setGoal({ attemptId: id, goal: "win-the-lottery" }, deps))).toBe("unknown_goal");
+    await setGoal({ attemptId: id, goal: "ai-work" }, deps);
+    expect((await viewAttempt(id, deps)).goal).toBe("ai-work");
+    await completeAttempt(id, deps);
+    await checkout({ attemptId: id, consent: true }, deps);
+    expect((await getLearning(id, deps)).recommended).toBe("orientation");
+  });
   it("record each finished lesson once and reject unknown lessons", async () => {
     const id = await takeTest(15);
     await completeAttempt(id, deps);
     await checkout({ attemptId: id, consent: true }, deps);
-    expect(await getLearning(id, deps)).toEqual({ done: [] });
+    expect(await getLearning(id, deps)).toMatchObject({ done: [] });
     await completeLesson({ attemptId: id, lessonId: "rubrics-1" }, deps);
     await completeLesson({ attemptId: id, lessonId: "rubrics-1" }, deps);
     expect((await completeLesson({ attemptId: id, lessonId: "errors-3" }, deps)).done).toEqual(["rubrics-1", "errors-3"]);
@@ -192,7 +201,7 @@ describe("courses", () => {
     await completeAttempt(id, deps);
     await checkout({ attemptId: id, consent: true }, deps);
     await cancelPlan(id, at(1));
-    expect(await getLearning(id, at(6))).toEqual({ done: [] });
+    expect(await getLearning(id, at(6))).toMatchObject({ done: [] });
     expect(await codeOf(() => getLearning(id, at(7)))).toBe("subscription_ended");
   });
 });

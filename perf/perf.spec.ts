@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { takeTest } from "../e2e/helpers";
+import { beginTest, takeTest } from "../e2e/helpers";
 import { BUDGETS } from "./budgets";
 
 const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1] as number;
@@ -38,6 +38,7 @@ test("landing page paints fast and ships little JavaScript", async ({ page }) =>
 test("answering a question feels instant", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "25 to 34" }).click();
+  await beginTest(page);
   const timings: number[] = [];
   for (let n = 1; n <= 4; n += 1) {
     await expect(page.getByTestId("position")).toHaveText(`${n} of 25`);
@@ -92,13 +93,13 @@ test("checkout API is fast", async ({ request }) => {
   expect(p95(timings)).toBeLessThan(BUDGETS.checkoutApiP95Ms);
 });
 
-test("paying to reading the report takes under two seconds", async ({ page }) => {
+test("paying to seeing the confirmation takes under two seconds", async ({ page }) => {
   await takeTest(page);
   await page.getByLabel(/I agree to be charged \$39\.99/).check();
   const started = Date.now();
   await page.getByRole("button", { name: "Start 7-day trial" }).click();
-  await expect(page.getByTestId("estimate")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You are in" })).toBeVisible();
   const elapsed = Date.now() - started;
-  console.log(`checkout -> report ${elapsed} ms (bar ${BUDGETS.checkoutToReportMs})`);
+  console.log(`checkout -> confirmation ${elapsed} ms (bar ${BUDGETS.checkoutToReportMs})`);
   expect(elapsed).toBeLessThan(BUDGETS.checkoutToReportMs);
 });

@@ -15,6 +15,8 @@ export interface Attempt {
   createdAt: Date;
   /** Self-reported age band chosen on the first screen. */
   ageBand?: string;
+  /** Why they are taking the test, chosen before the first question. */
+  goal?: string;
   answers: Record<string, { choice: number; ms: number }>;
   completedAt?: Date;
   result?: AttemptResult;

@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Glyph } from "@/components/Glyph";
-import { SKILL_LABELS, type PublicQuestion } from "@/lib/questions";
+import { GOAL_IDS, GOALS, isGoal, type GoalId } from "@/lib/goals";
+import { SKILL_LABELS, SKILLS, type PublicQuestion } from "@/lib/questions";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -35,7 +36,7 @@ function Marks(props: { total: number; done: number; current?: boolean }) {
   );
 }
 
-export function TestRunner(props: { attemptId: string; questions: PublicQuestion[]; answeredIds: string[] }) {
+export function TestRunner(props: { attemptId: string; questions: PublicQuestion[]; answeredIds: string[]; goal: string | null }) {
   const { attemptId, questions } = props;
   const router = useRouter();
   // Resume at the first unanswered question after a refresh.
@@ -44,6 +45,13 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
     const first = questions.findIndex((item) => !done.has(item.id));
     return first === -1 ? questions.length : first;
   });
+  // Before question 1: one question about why they are here, then a short reassurance.
+  // Skipped on return visits once the goal is saved or any question is answered.
+  const [intro, setIntro] = useState<"goal" | "reassure" | null>(props.goal || props.answeredIds.length > 0 ? null : "goal");
+  const [goal, setGoalChoice] = useState<GoalId | null>(isGoal(props.goal) ? props.goal : null);
+  const [savingGoal, setSavingGoal] = useState(false);
+  // Scoring shows each section being marked before the result opens.
+  const [marked, setMarked] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [sectionDone, setSectionDone] = useState<string | null>(null);
   // Id of the memory question whose set has been hidden. Derived this way so the
@@ -63,25 +71,44 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
   }
 
   useEffect(() => {
-    if (!question || sectionDone) return;
+    if (!question || sectionDone || intro) return;
     setSelected(null);
     shownAt.current = performance.now();
     if (!question.memorize || recalled === question.id) return;
     const timer = setTimeout(endMemorizing, question.memorize.ms);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, sectionDone, recalled]);
+  }, [question, sectionDone, recalled, intro]);
 
+  const scoring = index >= questions.length && !sectionDone;
   useEffect(() => {
-    if (index < questions.length || sectionDone || finishing.current) return;
+    if (!scoring || finishing.current) return;
     finishing.current = true;
-    post(`/api/attempts/${attemptId}/complete`)
+    // One section is marked every 600ms; the result opens when scoring has finished and all five are shown.
+    const ticker = setInterval(() => setMarked((n) => Math.min(SKILLS.length, n + 1)), 600);
+    const shown = new Promise((resolve) => setTimeout(resolve, 600 * SKILLS.length + 400));
+    Promise.all([post(`/api/attempts/${attemptId}/complete`), shown])
       .then(() => router.push(`/result/${attemptId}`))
       .catch((cause: Error) => {
         finishing.current = false;
         setError(cause.message);
       });
-  }, [index, questions.length, sectionDone, attemptId, router]);
+    return () => clearInterval(ticker);
+  }, [scoring, attemptId, router]);
+
+  async function saveGoal() {
+    if (!goal) return;
+    setSavingGoal(true);
+    setError(null);
+    try {
+      await post(`/api/attempts/${attemptId}/goal`, { goal });
+      setIntro("reassure");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
+    } finally {
+      setSavingGoal(false);
+    }
+  }
 
   async function choose(choice: number) {
     if (!question || selected !== null) return;
@@ -100,6 +127,36 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
       setSelected(null);
       setError(cause instanceof Error ? cause.message : "Could not save your answer. Try again.");
     }
+  }
+
+  if (intro === "goal") {
+    return (
+      <div className="stack">
+        <span className="label">Before we start</span>
+        <h1>What brings you here?</h1>
+        <div className="opts" role="radiogroup" aria-label="What brings you here?">
+          {GOAL_IDS.map((id, i) => (
+            <button key={id} className="opt" role="radio" aria-checked={goal === id} aria-pressed={goal === id} data-testid="goal" onClick={() => setGoalChoice(id)}>
+              <span className="chip">{LETTERS[i]}</span>
+              <span>{GOALS[id].label}</span>
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-primary" disabled={!goal || savingGoal} onClick={saveGoal}>Continue</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+    );
+  }
+
+  if (intro === "reassure" && goal) {
+    return (
+      <div className="stack center">
+        <img className="quo beat" style={{ "--s": 0.92 } as React.CSSProperties} src="/art/quo-thinking.webp" alt="" width={210} height={210} />
+        <h1 className="beat" style={{ "--d": "50ms", "--y": "8px" } as React.CSSProperties}>You are in the right place</h1>
+        <p className="muted beat" style={{ "--d": "90ms", "--y": "4px" } as React.CSSProperties} data-testid="reassure">{GOALS[goal].reassure}</p>
+        <button className="btn btn-primary" onClick={() => setIntro(null)}>Start the test</button>
+      </div>
+    );
   }
 
   if (sectionDone) {
@@ -129,7 +186,16 @@ export function TestRunner(props: { attemptId: string; questions: PublicQuestion
       <div className="stack center">
         <img className="quo" src="/art/quo-detective.webp" alt="" width={210} height={210} />
         <h1>Scoring your answers</h1>
-        {error ? <p className="error" role="alert">{error}</p> : <p className="muted">Comparing each section with the norm group.</p>}
+        <ul className="marking" aria-live="polite">
+          {SKILLS.map((skill, i) => (
+            <li key={skill} data-done={i < marked}>
+              <i aria-hidden="true" />
+              <span>{SKILL_LABELS[skill]}</span>
+              <span className="caption">{i < marked ? "Scored" : i === marked ? "Scoring" : ""}</span>
+            </li>
+          ))}
+        </ul>
+        {error && <p className="error" role="alert">{error}</p>}
       </div>
     );
   }

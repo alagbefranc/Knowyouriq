@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startTrial, takeTest } from "./helpers";
+import { beginTest, startTrial, takeTest } from "./helpers";
 
 test("landing states the price and renewal, and does not start the test for under-18s", async ({ page }) => {
   await page.goto("/");
@@ -36,6 +36,12 @@ test("visitor takes the test, hits the paywall with no score shown, pays, and re
   // Paywall: terms sit with the button, and the button is locked until consent is given.
   await expect(page.getByTestId("terms")).toContainText("$3.99 today for 7 days. Then $39.99 every 4 weeks until you cancel.");
   await expect(page.getByTestId("terms")).toContainText(/renews on \d{1,2} \w+ \d{4}/);
+  // The trial is laid out as dates before anything is agreed: today, the reminder, the renewal.
+  const timeline = page.getByTestId("timeline");
+  await expect(timeline.getByRole("listitem")).toHaveCount(3);
+  await expect(timeline).toContainText("Pay $3.99");
+  await expect(timeline).toContainText(/day 5[\s\S]*reminder/);
+  await expect(timeline).toContainText(/day 7[\s\S]*renews at \$39\.99 every 4 weeks/);
   await expect(page.getByLabel(/I agree to be charged/)).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Start 7-day trial" })).toBeDisabled();
 
@@ -69,6 +75,7 @@ test("the report cannot be opened without paying", async ({ page }) => {
 test("a refresh mid-test resumes at the same question", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "25 to 34" }).click();
+  await beginTest(page);
   for (let n = 1; n <= 3; n += 1) {
     await expect(page.getByTestId("position")).toHaveText(`${n} of 25`);
     await page.getByTestId("option").first().click();
@@ -87,6 +94,7 @@ test("the browser never receives answer keys", async ({ page }) => {
   });
   await page.goto("/");
   await page.getByRole("button", { name: "25 to 34" }).click();
+  await beginTest(page);
   await expect(page.getByTestId("position")).toHaveText("1 of 25");
   await page.getByTestId("option").first().click();
   await expect(page.getByTestId("position")).toHaveText("2 of 25");
@@ -98,4 +106,17 @@ test("an unknown test link shows a way back, not an error", async ({ page }) => 
   const response = await page.goto("/test/does-not-exist");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Start the free test" })).toBeVisible();
+});
+
+test("the goal chosen before the test shapes the reassurance and the recommended course", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "18 to 24" }).click();
+  await page.getByRole("radio", { name: "Get ready for AI training work" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("reassure")).toContainText("AI training work");
+  await page.getByRole("button", { name: "Start the test" }).click();
+  await expect(page.getByTestId("position")).toHaveText("1 of 25");
+  // Coming back later goes straight to the questions; the goal is not asked twice.
+  await page.reload();
+  await expect(page.getByTestId("position")).toHaveText("1 of 25");
 });

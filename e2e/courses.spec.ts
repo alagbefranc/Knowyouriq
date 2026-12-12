@@ -9,8 +9,12 @@ test("a subscriber opens the courses, completes a lesson, and the progress stick
   await expect(page.getByTestId("course")).toHaveCount(4);
   await expect(page.getByText("0 of 16 lessons done")).toBeVisible();
   await expect(page.getByText("not affiliated with Mercor")).toBeVisible();
+  // The goal picked before the test ("Keep my mind sharp") puts the reasoning course first.
+  await expect(page.getByTestId("course").first()).toContainText("Recommended for you");
+  await expect(page.getByTestId("course").first()).toContainText("Catching what the AI got wrong");
+  await expect(page.getByTestId("top-pick")).toHaveCount(1);
 
-  await page.getByRole("link", { name: "Start course" }).first().click();
+  await page.getByTestId("course").filter({ hasText: "How AI training work works" }).getByRole("link", { name: "Start course" }).click();
   await expect(page.getByRole("heading", { name: "What an AI trainer actually does" })).toBeVisible();
   const finish = page.getByRole("button", { name: "Complete and continue" });
   await expect(finish).toBeDisabled();

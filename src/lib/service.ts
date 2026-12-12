@@ -9,6 +9,7 @@ import {
 } from "./billing";
 import { findLesson } from "./courses";
 import { AppError } from "./errors";
+import { isGoal, recommendedCourseId } from "./goals";
 import { profileFor } from "./profile";
 import { getQuestion, QUESTIONS, toPublic, type PublicQuestion } from "./questions";
 import { estimateFromRaw, scoreSections, strongestSkill, totalScore, weakestSkills } from "./scoring";
@@ -49,6 +50,7 @@ export interface AttemptView {
   questions: PublicQuestion[];
   answeredIds: string[];
   completed: boolean;
+  goal: string | null;
 }
 
 /** What the browser may see of an attempt: questions without answer keys. */
@@ -59,6 +61,7 @@ export async function viewAttempt(id: string, deps: Deps = {}): Promise<AttemptV
     questions: QUESTIONS.map(toPublic),
     answeredIds: Object.keys(attempt.answers),
     completed: attempt.completedAt !== undefined,
+    goal: attempt.goal ?? null,
   };
 }
 
@@ -174,12 +177,21 @@ export async function cancelPlan(id: string, deps: Deps = {}): Promise<PlanView>
   return planOf(sub);
 }
 
+/** Records why the visitor is taking the test. Asked once, before the first question. */
+export async function setGoal(input: { attemptId: string; goal: unknown }, deps: Deps = {}): Promise<{ goal: string }> {
+  const attempt = await requireAttempt(input.attemptId, deps);
+  if (!isGoal(input.goal)) throw new AppError(400, "unknown_goal", "Pick one of the options.");
+  attempt.goal = input.goal;
+  await (await storeOf(deps)).saveAttempt(attempt);
+  return { goal: input.goal };
+}
+
 /** Opens the course library. Courses are part of the paid plan, checked on every request. */
-export async function getLearning(id: string, deps: Deps = {}): Promise<{ done: string[] }> {
+export async function getLearning(id: string, deps: Deps = {}): Promise<{ done: string[]; recommended: string }> {
   const attempt = await requireAttempt(id, deps);
   const sub = await currentSubscription(attempt, deps);
   if (sub.status === "ended") throw new AppError(402, "subscription_ended", "Your plan has ended.");
-  return { done: attempt.lessonsDone ?? [] };
+  return { done: attempt.lessonsDone ?? [], recommended: recommendedCourseId(attempt.goal) };
 }
 
 export async function completeLesson(input: { attemptId: string; lessonId: unknown }, deps: Deps = {}): Promise<{ done: string[] }> {
