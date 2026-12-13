@@ -124,7 +124,7 @@ export function PayForm(props: {
         <div className="panel order">
           <div className="lines">
             <span>7 days of full access <strong>{props.dueToday}</strong></span>
-            <span className="muted">From {props.renewsOn} <span>{props.renewalPrice} every 4 weeks</span></span>
+            <span className="muted">Then every 4 weeks, from {props.renewsOn} <strong>{props.renewalPrice}</strong></span>
           </div>
           <div className="row due"><span>Due today</span><strong data-testid="due-today">{total}</strong></div>
         </div>

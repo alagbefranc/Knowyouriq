@@ -303,6 +303,8 @@ body:has(.super) .wm-rev { display: block; }
 .super .field::placeholder { color: #7d8985; }
 .super .field:focus-visible { outline: 0; border-color: var(--green); }
 .order .lines > * { font-weight: 700; }
+.order .lines > * { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.order .lines strong { white-space: nowrap; }
 .order .due { border-top: 2px solid rgba(255, 255, 255, 0.16); padding-top: 12px; font-weight: 800; }
 .order .due strong { font: 900 28px/32px var(--font); font-variant-numeric: tabular-nums; }
 .pay-el { min-height: 232px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); transition: background-color var(--dur-base) ease; }

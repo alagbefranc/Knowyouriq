@@ -84,6 +84,9 @@ export function stripeGateway(config: StripeConfig): Gateway {
           { price: config.trialPrice, quantity: 1 },
         ],
         subscription_data: { trial_period_days: PLAN.trialDays },
+        // The account defaults to Managed Payments, which only works on Stripe's own pages.
+        // Our own payment page needs it off, which makes us the seller of record (tax included).
+        managed_payments: { enabled: false },
         client_reference_id: attemptId,
         return_url: `${origin}/api/checkout/return?session_id={CHECKOUT_SESSION_ID}`,
         integration_identifier: "kyiq_trial_qhmzvtrw",
