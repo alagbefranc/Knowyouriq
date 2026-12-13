@@ -14,7 +14,7 @@ export default function Landing() {
       <div className="cluster first-run" aria-hidden="true">
         <img className="quo beat" style={{ "--s": 0.94 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={230} height={230} fetchPriority="high" />
         <img className="toy beat" style={{ left: "4%", top: 24, "--d": "120ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/gem.webp" alt="" width={62} height={62} />
-        <img className="toy beat" style={{ right: "5%", top: 10, "--d": "160ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/star.webp" alt="" width={62} height={62} />
+        <img className="toy beat" style={{ right: "5%", top: 10, "--d": "160ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/sun.webp" alt="" width={62} height={62} />
         <img className="toy beat" style={{ left: "8%", top: 150, "--d": "200ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/key.webp" alt="" width={62} height={62} />
         <img className="toy beat" style={{ right: "7%", top: 146, "--d": "240ms", "--y": "8px" } as React.CSSProperties} src="/art/sprites/cube.webp" alt="" width={62} height={62} />
       </div>

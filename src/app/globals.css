@@ -183,12 +183,28 @@ body:has(.lesson) .masthead { display: none; }
 .lesson p { font-size: 18px; line-height: 28px; }
 a.label { text-decoration: none; color: var(--blue); }
 .pill { justify-self: start; padding: 3px 10px; border-radius: 8px; background: var(--yellow); color: #5c4300; font: 800 12px/18px var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
-.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; position: relative; }
-.timeline::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; border-left: 3px dotted var(--line-2); }
-.timeline li { position: relative; padding-left: 38px; display: grid; gap: 2px; }
-.timeline li::before { content: ""; position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--line-2); }
-.timeline li[data-now="true"]::before { background: var(--green); border-color: var(--green); }
-.timeline .label { color: var(--text); font-size: 16px; line-height: 22px; letter-spacing: 0; text-transform: none; }
+/* Trial timeline: three stops on a dotted rail, each with an icon node. */
+.timeline { list-style: none; margin: 0; display: grid; gap: 18px; position: relative; }
+.timeline li { position: relative; padding-left: 44px; display: grid; gap: 2px; }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 34px; bottom: -14px; border-left: 3px dotted var(--line-2); }
+.timeline .node { position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; color: var(--text-2); }
+.timeline .node svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.timeline li[data-now="true"] .node { background: var(--green); border-color: var(--green); color: #0b1110; }
+.timeline .label { color: var(--text); font-size: 16px; line-height: 22px; letter-spacing: 0; text-transform: none; padding-top: 4px; }
+.timeline p { font-size: 15px; line-height: 21px; }
+.remind { display: flex; align-items: center; gap: 12px; }
+.remind img { width: 104px; height: 104px; flex: none; }
+.remind h1 { font-size: 24px; line-height: 30px; }
+/* The bell rings once when the screen opens, then rests. */
+.ring-once { transform-origin: 50% 20%; animation: ring 700ms var(--ease-out) 200ms 1 both; }
+@keyframes ring { 0% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+.back { width: 44px; height: 44px; margin: -8px 0 -8px -10px; display: grid; place-items: center; background: none; border: 0; color: inherit; opacity: 0.7; cursor: pointer; border-radius: 12px; transition: transform var(--dur-press) var(--ease-out); }
+.back:active { transform: scale(0.94); }
+/* Consent is the one thing between the reader and the button, so it is a full-width control. Colour changes only. */
+.consent { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; font: 700 15px/21px var(--font); transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.consent input { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 8px; border: 2px solid var(--line-2); background: transparent center / 16px no-repeat; transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+.consent input:checked { background-color: var(--green); border-color: var(--green); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='%230b1110' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.consent:has(input:checked) { border-color: var(--green); background-color: rgba(88, 204, 2, 0.12); }
 .summary { border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); padding: 12px 0; }
 .summary > *:last-child { padding-bottom: 0; }
 .summary strong { white-space: nowrap; }
@@ -250,9 +266,10 @@ body:has(.super) .wm-rev { display: block; }
 .super .btn-primary { background: var(--green); color: #0b1110; box-shadow: 0 4px 0 var(--green-lip); }
 .super .btn:disabled { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.55); box-shadow: none; }
 .super .tile-q { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.5); }
-.super .timeline::before { border-color: rgba(255, 255, 255, 0.5); }
-.super .timeline li::before { background: transparent; border-color: #fff; }
-.super .timeline li[data-now="true"]::before { background: #7fe23a; border-color: #7fe23a; }
+.super .timeline li:not(:last-child)::after { border-color: rgba(255, 255, 255, 0.35); }
+.super .timeline .node { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+.super .consent { border-color: rgba(255, 255, 255, 0.24); }
+.super .consent input { border-color: rgba(255, 255, 255, 0.5); }
 .super .timeline .label { color: #fff; }
 .super .summary, .super .lines > * { border-color: rgba(255, 255, 255, 0.22); }
 .super .includes li::before { background: #7fe23a; }
@@ -288,7 +305,7 @@ body:has(.super) .wm-rev { display: block; }
   .beat { animation: fade var(--dur-fast) ease both; }
   .btn, .opt { transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
   .btn:active:not(:disabled), .opt:active:not(:disabled) { transform: none; }
-  .countdown { animation: none; }
+  .countdown, .ring-once { animation: none; }
   .ring { animation-duration: 2400ms; }
   .bar i { transition: none; }
   .slot i, .pips.locked i { animation: none; }

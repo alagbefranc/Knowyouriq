@@ -55,45 +55,50 @@ export function Paywall(props: {
     );
   }
 
+  // One job per region: what happens and when (the card), the terms in full, then the
+  // decision (consent and pay) held in the bottom bar so it never scrolls out of reach.
   return (
-    <section className="stack enter" aria-label="Start your trial">
-      <div className="stack center">
-        <img className="quo" style={{ width: 150 }} src="/art/quo-thinking.webp" alt="" width={150} height={150} />
-        <h1>We will remind you <mark>2 days</mark> before your trial ends</h1>
-      </div>
-      <div className="panel">
-        <ol className="timeline" data-testid="timeline">
-          <li data-now="true">
+    <>
+      <section className="stack enter" aria-label="Start your trial">
+        <button className="back" onClick={() => setStep("offer")} aria-label="Back">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        <div className="remind">
+          <img className="ring-once" src="/art/quo-bell.webp" alt="" width={104} height={104} />
+          <h1>We will remind you <mark>2 days</mark> before your trial ends</h1>
+        </div>
+        <ol className="timeline panel" data-testid="timeline">
+          <li className="beat" data-now="true" style={{ "--y": "6px" } as React.CSSProperties}>
+            <span className="node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 9.6-2M6 11h12v9H6z" /></svg></span>
             <span className="label">Today</span>
             <p className="muted">Pay {props.dueToday}. Your score, report, certificate and courses unlock straight away.</p>
           </li>
-          <li>
+          <li className="beat" style={{ "--d": "50ms", "--y": "6px" } as React.CSSProperties}>
+            <span className="node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg></span>
             <span className="label">{props.remindOn} · day 5</span>
             <p className="muted">We email you a reminder that your trial is ending.</p>
           </li>
-          <li>
+          <li className="beat" style={{ "--d": "90ms", "--y": "6px" } as React.CSSProperties}>
+            <span className="node" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v11H3zM3 11h18" /></svg></span>
             <span className="label">{props.renewsOn} · day 7</span>
             <p className="muted">Your plan renews at {props.renewalPrice} every 4 weeks. Cancel any time before then and you pay nothing more.</p>
           </li>
         </ol>
-        <div className="lines summary">
-          <span>Due today <strong>{props.dueToday}</strong></span>
-          <span>From {props.renewsOn} <strong>{props.renewalPrice} every 4 weeks</strong></span>
-        </div>
+        <p data-testid="terms">
+          <strong>{props.terms}</strong> Your plan renews on {props.renewsOn}.
+        </p>
+        <p className="caption">Cancel in two taps from Account. We email you a reminder on day 5.</p>
+      </section>
+      <div className="foot">
+        <label className="consent">
+          <input id="renewal-consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          <span>{props.consentLabel}</span>
+        </label>
+        <button className="btn btn-primary" disabled={!consent || busy} onClick={pay}>
+          Start 7-day trial
+        </button>
+        {error && <p className="error center-text" role="alert">{error}</p>}
       </div>
-      <p data-testid="terms">
-        <strong>{props.terms}</strong> Your plan renews on {props.renewsOn}.
-      </p>
-      <label className="check">
-        <input id="renewal-consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-        <span>{props.consentLabel}</span>
-      </label>
-      <button className="btn btn-primary" disabled={!consent || busy} onClick={pay}>
-        Start 7-day trial
-      </button>
-      {error && <p className="error" role="alert">{error}</p>}
-      <p className="caption center-text">Cancel in two taps from Account. We email you a reminder on day 5.</p>
-      <button className="link-btn" onClick={() => setStep("offer")}>Back</button>
-    </section>
+    </>
   );
 }
