@@ -4,6 +4,7 @@ import {
   createSubscription,
   hasAccess,
   nextCharge,
+  PLAN,
   validateCheckout,
   type Subscription,
 } from "./billing";
@@ -13,14 +14,20 @@ import { isGoal, recommendedCourseId } from "./goals";
 import { profileFor } from "./profile";
 import { getQuestion, QUESTIONS, toPublic, type PublicQuestion } from "./questions";
 import { estimateFromRaw, scoreSections, strongestSkill, totalScore, weakestSkills } from "./scoring";
+import { defaultGateway, type Gateway, type GatewayEvent, type GatewaySubscription } from "./payments";
 import { defaultStore, type Attempt, type AttemptResult, type Store } from "./store";
+import { consentLabel, termsLine } from "./billing";
 
 export interface Deps {
   store?: Store;
   now?: Date;
   /** "mock" completes checkout without a payment processor. Anything else refuses. */
   paymentsMode?: string;
+  /** The payment processor. Defaults to Stripe when its keys are configured. */
+  gateway?: Gateway | null;
 }
+
+const gatewayOf = (deps: Deps) => (deps.gateway !== undefined ? deps.gateway : defaultGateway());
 
 const storeOf = async (deps: Deps) => deps.store ?? (await defaultStore());
 const nowOf = (deps: Deps) => deps.now ?? new Date();
@@ -117,22 +124,110 @@ export async function getLockedResult(id: string, deps: Deps = {}): Promise<{ an
   return { answered: Object.keys(attempt.answers).length };
 }
 
-export async function checkout(input: { attemptId: string; consent: unknown }, deps: Deps = {}): Promise<{ renewsOn: Date }> {
+export type CheckoutResult =
+  | { mode: "mock"; renewsOn: Date }
+  | { mode: "stripe"; clientSecret: string; publishableKey: string };
+
+/**
+ * Starts the trial. With Stripe configured this opens a payment session and grants nothing:
+ * access is given only once Stripe reports the session complete (see confirmCheckout).
+ */
+export async function checkout(input: { attemptId: string; consent: unknown; origin?: string }, deps: Deps = {}): Promise<CheckoutResult> {
   const attempt = await requireAttempt(input.attemptId, deps);
   if (!attempt.result) throw new AppError(409, "attempt_incomplete", "Finish the test before starting a trial.");
   if (validateCheckout(input).length > 0) {
     throw new AppError(400, "consent_required", "Tick the box to agree to the renewal terms first.");
   }
-  if ((deps.paymentsMode ?? process.env.PAYMENTS_MODE) !== "mock") {
-    // No payment processor is wired up yet. Refuse rather than grant access unpaid.
+  const now = nowOf(deps);
+  if ((deps.paymentsMode ?? process.env.PAYMENTS_MODE) === "mock") {
+    if (!hasAccess(attempt.subscription, now)) {
+      attempt.subscription = createSubscription(now);
+      await (await storeOf(deps)).saveAttempt(attempt);
+    }
+    return { mode: "mock", renewsOn: (attempt.subscription as Subscription).currentPeriodEnd };
+  }
+  const gateway = gatewayOf(deps);
+  if (!gateway) {
+    // No payment processor is configured. Refuse rather than grant access unpaid.
     throw new AppError(503, "payments_unavailable", "Payments are not available yet.");
   }
-  const now = nowOf(deps);
-  if (!hasAccess(attempt.subscription, now)) {
-    attempt.subscription = createSubscription(now);
-    await (await storeOf(deps)).saveAttempt(attempt);
+  if (attempt.subscription && hasAccess(attempt.subscription, now)) {
+    throw new AppError(409, "already_subscribed", "You already have access. Open your report.");
   }
-  return { renewsOn: (attempt.subscription as Subscription).currentPeriodEnd };
+  // Proof of what was agreed to, kept from the moment the box was ticked.
+  attempt.pendingConsent = { at: now, terms: termsLine(), label: consentLabel() };
+  await (await storeOf(deps)).saveAttempt(attempt);
+  const { clientSecret } = await gateway.createSession({ attemptId: attempt.id, origin: input.origin ?? "" });
+  return { mode: "stripe", clientSecret, publishableKey: gateway.publishableKey };
+}
+
+function applyGatewayState(attempt: Attempt, remote: GatewaySubscription, now: Date): void {
+  const previous = attempt.subscription;
+  attempt.subscription = {
+    status: remote.status,
+    startedAt: previous?.startedAt ?? now,
+    currentPeriodEnd: remote.currentPeriodEnd,
+    cancelAtPeriodEnd: remote.cancelAtPeriodEnd,
+    ...(remote.cancelAtPeriodEnd ? { cancelledAt: previous?.cancelledAt ?? now } : {}),
+    charges: previous?.charges ?? [{ kind: "trial", amountCents: PLAN.trialPriceCents, at: now }],
+    consent: previous?.consent ?? attempt.pendingConsent ?? { at: now, terms: termsLine(), label: consentLabel() },
+    stripeSubscriptionId: remote.id,
+    stripeCustomerId: remote.customerId,
+  };
+}
+
+/** Grants access for a completed payment session. Safe to call more than once (return page and webhook both do). */
+export async function confirmCheckout(sessionId: string, deps: Deps = {}): Promise<{ attemptId: string }> {
+  const gateway = gatewayOf(deps);
+  if (!gateway) throw new AppError(503, "payments_unavailable", "Payments are not available yet.");
+  const session = await gateway.getSession(sessionId);
+  if (!session.attemptId) throw new AppError(404, "attempt_not_found", "We could not find that test.");
+  const attempt = await requireAttempt(session.attemptId, deps);
+  if (!session.complete || !session.subscriptionId) {
+    throw new AppError(402, "payment_incomplete", "Your payment did not complete. Try again.");
+  }
+  applyGatewayState(attempt, await gateway.getSubscription(session.subscriptionId), nowOf(deps));
+  await (await storeOf(deps)).saveAttempt(attempt);
+  return { attemptId: attempt.id };
+}
+
+/** Re-reads a Stripe-billed plan from Stripe, so the stored copy never depends on event order. */
+async function syncFromGateway(attempt: Attempt, deps: Deps): Promise<void> {
+  const gateway = gatewayOf(deps);
+  const id = attempt.subscription?.stripeSubscriptionId;
+  if (!gateway || !id) return;
+  applyGatewayState(attempt, await gateway.getSubscription(id), nowOf(deps));
+  await (await storeOf(deps)).saveAttempt(attempt);
+}
+
+// Events that mean the charge is contested: access ends and nothing more is billed.
+const RISK_EVENTS = new Set(["charge.dispute.created", "radar.early_fraud_warning.created"]);
+
+/** Applies a verified Stripe event. Unknown events and events for unknown customers are ignored. */
+export async function handlePaymentEvent(event: GatewayEvent, deps: Deps = {}): Promise<{ handled: boolean }> {
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    if (!event.sessionId) return { handled: false };
+    try {
+      await confirmCheckout(event.sessionId, deps);
+      return { handled: true };
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 402 || error.status === 404)) return { handled: false };
+      throw error;
+    }
+  }
+  const store = await storeOf(deps);
+  const attempt = event.subscriptionId
+    ? await store.findByStripe("stripeSubscriptionId", event.subscriptionId)
+    : event.customerId
+      ? await store.findByStripe("stripeCustomerId", event.customerId)
+      : undefined;
+  if (!attempt?.subscription?.stripeSubscriptionId) return { handled: false };
+  if (RISK_EVENTS.has(event.type)) {
+    const gateway = gatewayOf(deps);
+    if (gateway && attempt.subscription.status !== "ended") await gateway.cancelNow(attempt.subscription.stripeSubscriptionId);
+  }
+  await syncFromGateway(attempt, deps);
+  return { handled: true };
 }
 
 export interface PlanView {
@@ -144,6 +239,14 @@ export interface PlanView {
 
 async function currentSubscription(attempt: Attempt, deps: Deps): Promise<Subscription> {
   if (!attempt.subscription) throw new AppError(402, "subscription_required", "Start a trial to see your full report.");
+  if (attempt.subscription.stripeSubscriptionId) {
+    // Stripe owns this plan's state. The stored copy is refreshed by events; if its period
+    // has run out without one arriving, ask Stripe before deciding anything.
+    if (attempt.subscription.status !== "ended" && nowOf(deps).getTime() >= attempt.subscription.currentPeriodEnd.getTime()) {
+      await syncFromGateway(attempt, deps);
+    }
+    return attempt.subscription;
+  }
   const sub = advanceSubscription(attempt.subscription, nowOf(deps));
   if (sub !== attempt.subscription) {
     attempt.subscription = sub;
@@ -171,7 +274,15 @@ export async function getReport(id: string, deps: Deps = {}): Promise<{ result: 
 
 export async function cancelPlan(id: string, deps: Deps = {}): Promise<PlanView> {
   const attempt = await requireAttempt(id, deps);
-  const sub = cancelSubscription(await currentSubscription(attempt, deps), nowOf(deps));
+  const current = await currentSubscription(attempt, deps);
+  if (current.stripeSubscriptionId) {
+    const gateway = gatewayOf(deps);
+    if (!gateway) throw new AppError(503, "payments_unavailable", "We could not reach the payment service. Try again.");
+    if (current.status !== "ended" && !current.cancelAtPeriodEnd) await gateway.cancelAtPeriodEnd(current.stripeSubscriptionId);
+    await syncFromGateway(attempt, deps);
+    return planOf(attempt.subscription as Subscription);
+  }
+  const sub = cancelSubscription(current, nowOf(deps));
   attempt.subscription = sub;
   await (await storeOf(deps)).saveAttempt(attempt);
   return planOf(sub);

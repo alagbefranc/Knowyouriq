@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PayForm } from "@/components/PayForm";
 
 // Two steps, in the order their trial signup uses: first what you get, then how the
 // trial works (today, reminder, renewal) with the terms, consent and the pay button.
@@ -19,7 +20,8 @@ export function Paywall(props: {
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<"offer" | "trial">("offer");
+  const [step, setStep] = useState<"offer" | "trial" | "pay">("offer");
+  const [session, setSession] = useState<{ clientSecret: string; publishableKey: string } | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,14 @@ export function Paywall(props: {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message);
+      if (body.clientSecret) {
+        // Live payments: consent is recorded, now collect the card on our own payment step.
+        setSession({ clientSecret: body.clientSecret, publishableKey: body.publishableKey });
+        setStep("pay");
+        setBusy(false);
+        window.scrollTo(0, 0);
+        return;
+      }
       router.push(`/welcome/${props.attemptId}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Payment did not go through. Try again.");
@@ -52,6 +62,20 @@ export function Paywall(props: {
           <p className="caption center-text">{props.terms}</p>
         </div>
       </>
+    );
+  }
+
+  if (step === "pay" && session) {
+    return (
+      <PayForm
+        clientSecret={session.clientSecret}
+        publishableKey={session.publishableKey}
+        dueToday={props.dueToday}
+        renewalPrice={props.renewalPrice}
+        renewsOn={props.renewsOn}
+        terms={props.terms}
+        onBack={() => setStep("trial")}
+      />
     );
   }
 

@@ -21,6 +21,8 @@ export interface Attempt {
   completedAt?: Date;
   result?: AttemptResult;
   subscription?: Subscription;
+  /** The renewal terms the customer agreed to before paying, kept until the payment completes. */
+  pendingConsent?: { at: Date; terms: string; label: string };
   /** Ids of course lessons this customer has completed. */
   lessonsDone?: string[];
 }
@@ -28,6 +30,8 @@ export interface Attempt {
 export interface Store {
   getAttempt(id: string): Promise<Attempt | undefined>;
   saveAttempt(attempt: Attempt): Promise<void>;
+  /** Finds the attempt that owns a Stripe subscription or customer. */
+  findByStripe(field: "stripeSubscriptionId" | "stripeCustomerId", value: string): Promise<Attempt | undefined>;
 }
 
 const DATE_KEYS = new Set(["createdAt", "completedAt", "startedAt", "currentPeriodEnd", "cancelledAt", "reminderSentAt", "refundedAt", "at"]);
@@ -51,6 +55,13 @@ export class MemoryStore implements Store {
   async saveAttempt(attempt: Attempt) {
     this.attempts.set(attempt.id, serializeAttempt(attempt));
   }
+  async findByStripe(field: "stripeSubscriptionId" | "stripeCustomerId", value: string) {
+    for (const json of this.attempts.values()) {
+      const attempt = deserializeAttempt(json);
+      if (attempt.subscription?.[field] === value) return attempt;
+    }
+    return undefined;
+  }
 }
 
 /** The part of Cloudflare's D1 API this app uses. */
@@ -69,6 +80,15 @@ export class D1Store implements Store {
 
   async getAttempt(id: string) {
     const row = await this.db.prepare("SELECT data FROM attempts WHERE id = ?").bind(id).first<{ data: string }>();
+    return row ? deserializeAttempt(row.data) : undefined;
+  }
+
+  async findByStripe(field: "stripeSubscriptionId" | "stripeCustomerId", value: string) {
+    // The field name is one of two fixed strings, never user input.
+    const row = await this.db
+      .prepare(`SELECT data FROM attempts WHERE json_extract(data, '$.subscription.${field}') = ? LIMIT 1`)
+      .bind(value)
+      .first<{ data: string }>();
     return row ? deserializeAttempt(row.data) : undefined;
   }
 

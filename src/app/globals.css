@@ -298,6 +298,19 @@ body:has(.super) .wm-rev { display: block; }
 .pips.locked i:nth-child(4) { animation-delay: 360ms; } .pips.locked i:nth-child(5) { animation-delay: 480ms; }
 @keyframes pulse { to { opacity: 0.35; } }
 
+/* Payment step. The card fields are Stripe's frame; space is held for it so nothing jumps when it loads. */
+.super .field { background: #161e1c; border-color: #2f3b38; color: #fff; }
+.super .field::placeholder { color: #7d8985; }
+.super .field:focus-visible { outline: 0; border-color: var(--green); }
+.order .lines > * { font-weight: 700; }
+.order .due { border-top: 2px solid rgba(255, 255, 255, 0.16); padding-top: 12px; font-weight: 800; }
+.order .due strong { font: 900 28px/32px var(--font); font-variant-numeric: tabular-nums; }
+.pay-el { min-height: 232px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); transition: background-color var(--dur-base) ease; }
+.pay-el[data-ready="true"] { background: transparent; min-height: 0; }
+.pay-el > div { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
+.pay-el[data-ready="true"] > div { opacity: 1; }
+.secure { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .enter { transition: opacity var(--dur-fast) ease; }

@@ -55,6 +55,9 @@ export interface Subscription {
   charges: Charge[];
   /** Exact disclosure text the customer agreed to, kept as proof of consent. */
   consent: { at: Date; terms: string; label: string };
+  /** Set when the plan is billed by Stripe. Its state then comes from Stripe, not from the local clock. */
+  stripeSubscriptionId?: string;
+  stripeCustomerId?: string;
 }
 
 export function createSubscription(now: Date): Subscription {

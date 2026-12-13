@@ -56,3 +56,21 @@ npm run cf:preview        # http://localhost:8787, mock payments
 ```
 
 `PAYMENTS_MODE` is not set for the deployed Worker, so checkout there answers 503 until a real payment processor is wired in.
+
+## Payments (Stripe)
+
+The payment step is our own page; Stripe supplies only the card fields (Payment Element on a
+Checkout Session with `ui_mode: "elements"`). Guidance followed: `.claude/skills/stripe-best-practices`.
+
+- **Plan in Stripe:** one subscription with two prices: $39.99 every 4 weeks, and a one-time $3.99.
+  A 7-day trial delays the first $39.99, so $3.99 is charged today and the plan renews on day 7.
+- **Source of truth:** Stripe. The report unlocks only when Stripe reports a completed session
+  (`/api/checkout/return`) or sends a signed webhook (`/api/stripe/webhook`). Renewals, failed
+  payments, cancellations, refunds and disputes arrive by webhook; a dispute or fraud warning
+  cancels the plan at once.
+- **Configuration:** `STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_PLAN` and `STRIPE_PRICE_TRIAL` are
+  public and live in `wrangler.jsonc`. `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are Worker
+  secrets, set with `npx wrangler secret put <NAME>`. Without them checkout refuses.
+- **Tests** use a fake gateway (`tests/integration/stripe.test.ts`) and `PAYMENTS_MODE=mock` in the
+  browser tests, so the pipeline never talks to Stripe.
+- `npm run check:secrets` fails the pipeline if a secret key is ever committed.

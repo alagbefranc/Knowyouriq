@@ -138,7 +138,7 @@ describe("paywall", () => {
   it("refuses checkout when no payment processor is configured, instead of granting access", async () => {
     const id = await takeTest(15);
     await completeAttempt(id, deps);
-    expect(await codeOf(() => checkout({ attemptId: id, consent: true }, { ...deps, paymentsMode: undefined }))).toBe("payments_unavailable");
+    expect(await codeOf(() => checkout({ attemptId: id, consent: true }, { ...deps, paymentsMode: undefined, gateway: null }))).toBe("payments_unavailable");
     expect(await codeOf(() => getReport(id, deps))).toBe("subscription_required");
   });
   it("does not start a second subscription on a repeated checkout", async () => {
@@ -146,7 +146,8 @@ describe("paywall", () => {
     await completeAttempt(id, deps);
     const first = await checkout({ attemptId: id, consent: true }, deps);
     const second = await checkout({ attemptId: id, consent: true }, at(2));
-    expect(second.renewsOn).toEqual(first.renewsOn);
+    expect(second).toEqual(first);
+    expect(first.mode).toBe("mock");
   });
 });
 

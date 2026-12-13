@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start -p 3100",
     "typecheck": "tsc --noEmit",
+    "check:secrets": "bash scripts/check-secrets.sh",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
@@ -24,7 +25,8 @@
     "@opennextjs/cloudflare": "^1.20.17",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

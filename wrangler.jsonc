@@ -7,6 +7,13 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Stripe: only public values live here. The secret key and the webhook signing secret are
+  // Worker secrets (`wrangler secret put STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`), never in this file.
+  "vars": {
+    "STRIPE_PUBLISHABLE_KEY": "pk_live_51UfQjvRi1mjD9kX6XEajXhZbJPLLX3UcwgmLRicR1uhXc2xy1vsFkDozvNR9giqvdnKT5tbVDvAEp69qkNxKSgNo00tRXIHPcU",
+    "STRIPE_PRICE_PLAN": "price_1Um38YRi1mjD9kX6ZUEENuYn",
+    "STRIPE_PRICE_TRIAL": "price_1Um38YRi1mjD9kX63x3pad6e"
+  },
   "d1_databases": [
     {
       "binding": "DB",
