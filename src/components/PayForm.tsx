@@ -97,25 +97,27 @@ export function PayForm(props: {
         // The amount shown and charged is the one Stripe holds for this session.
         setTotal(loaded.actions.getSession().total.total.amount);
         // One-tap wallets. The row only appears when this device has Apple Pay or Google Pay set up.
-        const wallet = checkout.createExpressCheckoutElement({
-          buttonHeight: 52,
-          buttonType: { applePay: "subscribe", googlePay: "subscribe" },
-          buttonTheme: { applePay: "white", googlePay: "white" },
-          paymentMethods: { applePay: "always", googlePay: "always", link: "never" },
-          emailRequired: true,
-        });
-        express = wallet;
-        wallet.on("ready", (event) => {
-          const available = event.availablePaymentMethods ?? {};
-          setWallets(Boolean(available.applePay || available.googlePay));
-        });
-        wallet.on("confirm", async (event) => {
-          setBusy(true);
-          setError(null);
-          const result = await loaded.actions.confirm({ expressCheckoutConfirmEvent: event });
-          if (result.type === "error") { setError(result.error.message); setBusy(false); }
-        });
-        if (expressRef.current) wallet.mount(expressRef.current);
+        // Wallets are an extra: if they fail to load, the card form must still work.
+        try {
+          const wallet = checkout.createExpressCheckoutElement({
+            buttonHeight: 52,
+            paymentMethods: { applePay: "always", googlePay: "always" },
+          });
+          express = wallet;
+          wallet.on("ready", (event) => {
+            const available = event.availablePaymentMethods ?? {};
+            setWallets(Boolean(available.applePay || available.googlePay));
+          });
+          wallet.on("confirm", async (event) => {
+            setBusy(true);
+            setError(null);
+            const result = await loaded.actions.confirm({ expressCheckoutConfirmEvent: event });
+            if (result.type === "error") { setError(result.error.message); setBusy(false); }
+          });
+          if (expressRef.current) wallet.mount(expressRef.current);
+        } catch (cause) {
+          console.warn("wallet buttons unavailable", cause);
+        }
         const payment = checkout.createPaymentElement({ layout: "tabs" });
         element = payment;
         if (mountRef.current) payment.mount(mountRef.current);
