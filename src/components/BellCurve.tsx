@@ -27,3 +27,21 @@ export function BellCurve(props: { estimate: number; low: number; high: number; 
     </svg>
   );
 }
+
+/** The same curve with no estimate on it: a marker sweeps the whole range, so it says nothing about the score. */
+export function LockedCurve() {
+  return (
+    <svg className="curve curve-locked" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The curve of all test takers. Your position is locked.">
+      <path className="area" d={`M${x(X0)} ${BASE} L${path(X0, X1)} L${x(X1)} ${BASE} Z`} />
+      <path className="line" d={`M${path(X0, X1)}`} />
+      <line className="axis" x1={0} x2={W} y1={BASE} y2={BASE} />
+      <g className="sweep">
+        <line className="you" x1={0} x2={0} y1={18} y2={BASE} />
+        <text className="you-label" x={0} y={12} textAnchor="middle">YOU ?</text>
+      </g>
+      {[70, 85, 100, 115, 130].map((t) => (
+        <text key={t} x={x(t)} y={H - 4} textAnchor="middle">{t}</text>
+      ))}
+    </svg>
+  );
+}

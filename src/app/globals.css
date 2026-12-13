@@ -13,8 +13,8 @@
   --green: #58cc02; --green-lip: #58a700; --green-bg: #d7ffb8;
   --blue: #1cb0f6; --blue-lip: #1899d6; --blue-bg: #ddf4ff; --blue-line: #84d8ff;
   --yellow: #ffc800; --yellow-lip: #e5a000; --yellow-bg: #fff5d3;
-  --red: #ff4b4b; --red-bg: #ffdfe0; --violet: #7a5cff; --violet-bg: #efeaff;
-  --night: #100f3e;
+  --red: #ff4b4b; --red-bg: #ffdfe0; --teal: #00b8a9;
+  --night: #0b1110; --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --font: "Nunito", "DIN Next Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-press: 120ms; --dur-fast: 160ms; --dur-base: 220ms; --dur-moment: 500ms;
@@ -84,7 +84,7 @@ body:has(.lesson) .masthead { display: none; }
 .says img { width: 92px; height: 92px; flex: none; }
 .bubble { position: relative; border: 2px solid var(--line); border-radius: 16px; padding: 12px 16px; font: 700 18px/24px var(--font); color: var(--text); background: #fff; }
 .bubble::before { content: ""; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; background: #fff; border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); transform: translateY(-50%) rotate(45deg); }
-.tag { display: inline-flex; align-items: center; gap: 8px; font: 800 14px/18px var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--violet); }
+.tag { display: inline-flex; align-items: center; gap: 8px; font: 800 14px/18px var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--teal); }
 .tag::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: currentColor; }
 .tag[data-skill="numbers"] { color: var(--blue); } .tag[data-skill="spatial"] { color: #ff9600; }
 .tag[data-skill="verbal"] { color: var(--green-lip); } .tag[data-skill="memory"] { color: #ff86d0; }
@@ -227,30 +227,59 @@ a.label { text-decoration: none; color: var(--blue); }
 .error { color: #ea2b2b; font-weight: 800; }
 
 /* Trial screens: the dark gradient their paid plan uses, with white type and a white button. */
-body:has(.super) { background: linear-gradient(180deg, #0a3a4a 0%, #0d2a5e 28%, #1b1d6e 62%, #3c1a78 100%) fixed; }
-html:has(.super) { background: #0d2a5e; }
+body:has(.super) { background: #0b1110; }
+html:has(.super) { background: #0b1110; }
+/* Ink, not purple: a near-black with a green cast and one green light behind the score.
+   On a fixed layer so it never bands or jumps while scrolling. */
+body:has(.super)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(90% 42% at 50% -6%, rgba(88, 204, 2, 0.34), transparent 70%),
+    radial-gradient(120% 50% at 50% 112%, rgba(28, 176, 246, 0.14), transparent 70%),
+    linear-gradient(180deg, #0b1110, #0d1614 60%, #0a100f);
+}
 .wm-rev { display: none; }
 body:has(.super) .wm { display: none; }
 body:has(.super) .wm-rev { display: block; }
 .super, .super h1, .super h2, .super .prompt { color: #fff; }
 .super .muted, .super .caption { color: rgba(255, 255, 255, 0.78); }
 .super .label { color: rgba(255, 255, 255, 0.7); }
-.super mark { color: #7af04a; }
-.super a { color: #9fe0ff; }
-.super .panel { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.16); }
-.super .btn-primary { background: #fff; color: var(--night); box-shadow: 0 4px 0 #b9bbe6; }
-.super .btn:disabled { background: rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.6); box-shadow: none; }
+.super mark { color: #7fe23a; }
+.super a { color: #8fd8ff; }
+.super .panel { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+.super .btn-primary { background: var(--green); color: #0b1110; box-shadow: 0 4px 0 var(--green-lip); }
+.super .btn:disabled { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.55); box-shadow: none; }
 .super .tile-q { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.5); }
 .super .timeline::before { border-color: rgba(255, 255, 255, 0.5); }
 .super .timeline li::before { background: transparent; border-color: #fff; }
-.super .timeline li[data-now="true"]::before { background: #7af04a; border-color: #7af04a; }
+.super .timeline li[data-now="true"]::before { background: #7fe23a; border-color: #7fe23a; }
 .super .timeline .label { color: #fff; }
 .super .summary, .super .lines > * { border-color: rgba(255, 255, 255, 0.22); }
-.super .includes li::before { background: #7af04a; }
+.super .includes li::before { background: #7fe23a; }
 .super .includes li::after { border-color: var(--night); }
-.super .check input { accent-color: #7af04a; }
+.super .check input { accent-color: #7fe23a; }
 .super .error { color: #ffb2b2; }
 .super .link-btn { color: #fff; }
+
+.super .foot { background: rgba(11, 17, 16, 0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top-color: rgba(255, 255, 255, 0.14); }
+.super .panel { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.super .reveal { border-color: rgba(127, 226, 58, 0.5); justify-items: center; }
+/* The score itself: three digit windows whose contents keep rolling behind frosted glass. */
+.slot { width: 76px; height: 96px; border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, 0.07); border: 2px solid rgba(255, 255, 255, 0.22); display: block; }
+.slot i { display: block; width: 100%; font: 900 72px/96px var(--font); font-style: normal; text-align: center; color: #fff; word-spacing: 100vw; filter: blur(9px); animation: roll 7s steps(10) var(--d, 0ms) infinite; }
+@keyframes roll { to { transform: translateY(-960px); } }
+.super .curve .area { fill: rgba(88, 204, 2, 0.14); }
+.super .curve .line { stroke: rgba(255, 255, 255, 0.85); }
+.super .curve .axis { stroke: rgba(255, 255, 255, 0.4); }
+.super .curve text { fill: rgba(255, 255, 255, 0.7); }
+.super .curve .you { stroke: #7fe23a; stroke-width: 3; }
+.super .curve .you-label { fill: #7fe23a; font-weight: 800; }
+.sweep { animation: sweep 3.2s var(--ease-in-out) infinite alternate; }
+@keyframes sweep { from { transform: translateX(60px); } to { transform: translateX(360px); } }
+.pips.locked i { background: rgba(255, 255, 255, 0.22); animation: pulse 1.6s ease-in-out infinite alternate; }
+.pips.locked i:nth-child(2) { animation-delay: 120ms; } .pips.locked i:nth-child(3) { animation-delay: 240ms; }
+.pips.locked i:nth-child(4) { animation-delay: 360ms; } .pips.locked i:nth-child(5) { animation-delay: 480ms; }
+@keyframes pulse { to { opacity: 0.35; } }
 
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -262,4 +291,6 @@ body:has(.super) .wm-rev { display: block; }
   .countdown { animation: none; }
   .ring { animation-duration: 2400ms; }
   .bar i { transition: none; }
+  .slot i, .pips.locked i { animation: none; }
+  .sweep { animation: none; transform: translateX(210px); }
 }

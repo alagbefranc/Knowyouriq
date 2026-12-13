@@ -46,17 +46,17 @@ export function Paywall(props: {
     return (
       <>
         {props.children}
-        <div className="stack center">
-          <h2>{props.heading}</h2>
-          <p className="caption">{props.terms}</p>
+        {/* The action stays on screen the whole time, with the full terms under it. */}
+        <div className="foot">
+          <button className="btn btn-primary" onClick={() => { setStep("trial"); window.scrollTo(0, 0); }}>Unlock my score</button>
+          <p className="caption center-text">{props.terms}</p>
         </div>
-        <button className="btn btn-primary" onClick={() => { setStep("trial"); window.scrollTo(0, 0); }}>Unlock my score</button>
       </>
     );
   }
 
   return (
-    <section className="stack" aria-label="Start your trial">
+    <section className="stack enter" aria-label="Start your trial">
       <div className="stack center">
         <img className="quo" style={{ width: 150 }} src="/art/quo-thinking.webp" alt="" width={150} height={150} />
         <h1>We will remind you <mark>2 days</mark> before your trial ends</h1>

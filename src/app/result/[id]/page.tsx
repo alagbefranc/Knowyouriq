@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { LockedCurve } from "@/components/BellCurve";
 import { Paywall } from "@/components/Paywall";
 import { addDays, consentLabel, formatDate, formatMoney, PLAN, termsLine } from "@/lib/billing";
 import { COURSES } from "@/lib/courses";
 import { AppError } from "@/lib/errors";
-import { QUESTION_COUNT } from "@/lib/questions";
+import { QUESTION_COUNT, SKILL_LABELS, SKILLS } from "@/lib/questions";
 import { getLockedResult, getPlan } from "@/lib/service";
 
 // The whole result is paid. This screen shows nothing derived from the score:
@@ -39,24 +40,44 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         consentLabel={consentLabel()}
       >
         <div className="stack center">
-          <img className="quo beat" style={{ "--s": 0.9 } as React.CSSProperties} src="/art/quo-celebrate.webp" alt="" width={190} height={190} />
-          <span className="label">{answered} of {QUESTION_COUNT} answered</span>
-          <h1 className="beat" style={{ "--d": "60ms", "--y": "8px" } as React.CSSProperties}>
+          <span className="label">{answered} of {QUESTION_COUNT} answered · scored</span>
+          <h1 className="beat" style={{ "--y": "8px" } as React.CSSProperties}>
             Your score is <mark>ready</mark>
           </h1>
-          <p className="muted">We have scored all five sections. Unlock your report to see how you did.</p>
         </div>
-        <section className="panel" aria-label="Your locked result" data-testid="locked">
-          <div className="locked-score" role="img" aria-label="Locked until you unlock your report">
-            <span className="tile tile-q tile-lg">?</span>
-            <span className="tile tile-q tile-lg">?</span>
-            <span className="tile tile-q tile-lg">?</span>
+
+        {/* The locked report, laid out like the real one. Nothing here is derived from the score:
+            the digits are a fixed blurred strip and the marker sweeps the whole curve. */}
+        <section className="panel reveal beat" style={{ "--d": "60ms", "--y": "8px" } as React.CSSProperties} aria-label="Your locked result" data-testid="locked">
+          <span className="label">Your IQ estimate</span>
+          <div className="locked-score" role="img" aria-label="Your score, locked until you unlock your report">
+            {[0, 1, 2].map((k) => (
+              <span className="slot" key={k} aria-hidden="true"><i style={{ "--d": `${k * -700}ms` } as React.CSSProperties}>4 9 1 7 0 3 8 2 6 5</i></span>
+            ))}
           </div>
-          <span className="label">Your report includes</span>
+          <LockedCurve />
+          <p className="center-text"><strong>You are somewhere on this curve.</strong> Unlock to see exactly where.</p>
+        </section>
+
+        <section className="panel beat" style={{ "--d": "110ms", "--y": "6px" } as React.CSSProperties} aria-label="Your five skills, locked">
+          <span className="label">Your five skills</span>
+          <div className="lines">
+            {SKILLS.map((skill) => (
+              <div key={skill}>
+                <span className="row" style={{ justifyContent: "flex-start" }}>
+                  <img className="thumb" src={`/art/worlds/${skill}.webp`} alt="" width={44} height={44} loading="lazy" />
+                  {SKILL_LABELS[skill]}
+                </span>
+                <span className="pips locked" role="img" aria-label="Locked">{[0, 1, 2, 3, 4].map((k) => <i key={k} />)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="stack beat" style={{ "--d": "150ms", "--y": "4px" } as React.CSSProperties} aria-label="Also in your report">
+          <span className="label">Also unlocked</span>
           <ul className="includes">
-            <li>Your score estimate and its likely range</li>
-            <li>How you compare with other test takers</li>
-            <li>Your result in each of the five skills</li>
+            <li>Your likely range and how you compare</li>
             <li>Your strongest and weakest skills</li>
             <li>Your cognitive style</li>
             <li>A certificate with your name</li>
