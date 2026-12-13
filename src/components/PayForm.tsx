@@ -73,7 +73,6 @@ export function PayForm(props: {
   const [wallets, setWallets] = useState(false);
   const actionsRef = useRef<Actions | null>(null);
   const [ready, setReady] = useState(false);
-  const [canConfirm, setCanConfirm] = useState(false);
   const [total, setTotal] = useState(props.dueToday);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -90,7 +89,7 @@ export function PayForm(props: {
           clientSecret: props.clientSecret,
           elementsOptions: { appearance: APPEARANCE, fonts: FONTS },
         });
-        checkout.on("change", (session) => { setCanConfirm(session.canConfirm); setTotal(session.total.total.amount); });
+        checkout.on("change", (session) => { setTotal(session.total.total.amount); });
         const loaded = await checkout.loadActions();
         if (cancelled) return;
         if (loaded.type === "error") throw new Error(loaded.error.message);
@@ -133,10 +132,22 @@ export function PayForm(props: {
   async function pay() {
     const actions = actionsRef.current;
     if (!actions || busy) return;
+    // The button is never greyed out waiting for input: tapping it says what is missing.
+    if (!emailOk) {
+      setError("Enter your email address to continue.");
+      document.getElementById("pay-email")?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
+    const saved = await actions.updateEmail(email.trim());
+    if (saved.type === "error") {
+      setError(saved.error.message);
+      setBusy(false);
+      return;
+    }
     // On success Stripe sends the browser to our return address, which unlocks the report.
-    const result = await actions.confirm({ email: email.trim() });
+    const result = await actions.confirm();
     if (result.type === "error") {
       setError(result.error.message);
       setBusy(false);
@@ -169,12 +180,12 @@ export function PayForm(props: {
         <div className="pay-el" data-ready={ready}>
           <div ref={mountRef} />
         </div>
-        {error && <p className="error" role="alert">{error}</p>}
         <p className="caption" data-testid="pay-terms"><strong>{props.terms}</strong> Cancel in two taps from Account.</p>
       </section>
       <div className="foot">
-        <button className="btn btn-primary" disabled={!ready || !canConfirm || !emailOk || busy} onClick={pay}>
-          {busy ? "Processing" : `Pay ${total} and see my score`}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn btn-primary" disabled={!ready || busy} onClick={pay}>
+          {busy ? "Processing" : ready ? `Pay ${total} and see my score` : "Loading secure payment"}
         </button>
         <p className="caption center-text secure">
           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
