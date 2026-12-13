@@ -311,6 +311,11 @@ body:has(.super) .wm-rev { display: block; }
 .pay-el[data-ready="true"] { background: transparent; min-height: 0; }
 .pay-el > div { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
 .pay-el[data-ready="true"] > div { opacity: 1; }
+/* Wallet row: hidden (but mounted, so Stripe can measure it) until a wallet is available. */
+.wallets { display: grid; gap: 14px; }
+.wallets[data-on="false"] { height: 0; overflow: hidden; visibility: hidden; margin-top: -14px; }
+.wallets .or { display: flex; align-items: center; gap: 12px; margin: 0; color: #b9c2bf; font-weight: 700; font-size: 14px; }
+.wallets .or::before, .wallets .or::after { content: ""; flex: 1; height: 2px; background: rgba(255, 255, 255, 0.14); }
 .secure { display: flex; align-items: center; justify-content: center; gap: 6px; }
 
 @keyframes fade { from { opacity: 0; } }

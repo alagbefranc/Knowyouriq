@@ -12,12 +12,18 @@ interface Session { canConfirm: boolean; total: { total: { amount: string } } }
 interface Actions {
   getSession(): Session;
   updateEmail(email: string): Promise<Result>;
-  confirm(options?: { email?: string }): Promise<Result>;
+  confirm(options?: { email?: string; expressCheckoutConfirmEvent?: unknown }): Promise<Result>;
 }
 interface Checkout {
   loadActions(): Promise<Result<{ actions: Actions }>>;
   on(event: "change", handler: (session: Session) => void): void;
   createPaymentElement(options?: Record<string, unknown>): { mount(target: HTMLElement): void; destroy(): void };
+  createExpressCheckoutElement(options?: Record<string, unknown>): {
+    mount(target: HTMLElement): void;
+    destroy(): void;
+    on(event: "ready", handler: (event: { availablePaymentMethods?: Record<string, boolean> }) => void): void;
+    on(event: "confirm", handler: (event: unknown) => void): void;
+  };
 }
 type StripeFactory = (key: string) => { initCheckoutElementsSdk(options: Record<string, unknown>): Checkout };
 
@@ -63,6 +69,8 @@ export function PayForm(props: {
   onBack(): void;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const expressRef = useRef<HTMLDivElement>(null);
+  const [wallets, setWallets] = useState(false);
   const actionsRef = useRef<Actions | null>(null);
   const [ready, setReady] = useState(false);
   const [canConfirm, setCanConfirm] = useState(false);
@@ -74,6 +82,7 @@ export function PayForm(props: {
   useEffect(() => {
     let cancelled = false;
     let element: { destroy(): void } | null = null;
+    let express: { destroy(): void } | null = null;
     (async () => {
       try {
         const Stripe = await loadStripe();
@@ -88,6 +97,26 @@ export function PayForm(props: {
         actionsRef.current = loaded.actions;
         // The amount shown and charged is the one Stripe holds for this session.
         setTotal(loaded.actions.getSession().total.total.amount);
+        // One-tap wallets. The row only appears when this device has Apple Pay or Google Pay set up.
+        const wallet = checkout.createExpressCheckoutElement({
+          buttonHeight: 52,
+          buttonType: { applePay: "subscribe", googlePay: "subscribe" },
+          buttonTheme: { applePay: "white", googlePay: "white" },
+          paymentMethods: { applePay: "always", googlePay: "always", link: "never" },
+          emailRequired: true,
+        });
+        express = wallet;
+        wallet.on("ready", (event) => {
+          const available = event.availablePaymentMethods ?? {};
+          setWallets(Boolean(available.applePay || available.googlePay));
+        });
+        wallet.on("confirm", async (event) => {
+          setBusy(true);
+          setError(null);
+          const result = await loaded.actions.confirm({ expressCheckoutConfirmEvent: event });
+          if (result.type === "error") { setError(result.error.message); setBusy(false); }
+        });
+        if (expressRef.current) wallet.mount(expressRef.current);
         const payment = checkout.createPaymentElement({ layout: "tabs" });
         element = payment;
         if (mountRef.current) payment.mount(mountRef.current);
@@ -96,7 +125,7 @@ export function PayForm(props: {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Could not load the payment form. Try again.");
       }
     })();
-    return () => { cancelled = true; element?.destroy(); };
+    return () => { cancelled = true; element?.destroy(); express?.destroy(); };
   }, [props.clientSecret, props.publishableKey]);
 
   const emailOk = EMAIL.test(email.trim());
@@ -127,6 +156,10 @@ export function PayForm(props: {
             <span className="muted">Then every 4 weeks, from {props.renewsOn} <strong>{props.renewalPrice}</strong></span>
           </div>
           <div className="row due"><span>Due today</span><strong data-testid="due-today">{total}</strong></div>
+        </div>
+        <div className="wallets" data-on={wallets} data-testid="wallets">
+          <div ref={expressRef} />
+          <p className="or"><span>or pay by card</span></p>
         </div>
         <label className="stack" style={{ gap: 6 }} htmlFor="pay-email">
           <strong>Email</strong>
