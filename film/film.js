@@ -104,7 +104,7 @@ const NUM = { // baseline row that doubles, then the giant answer
   3: L([140, 878, 130], [175, 830, 170]), 6: L([314, 853, 180], [400, 800, 225]), 12: L([540, 820, 246], [688, 762, 300]), 24: L([834, 780, 326], [1055, 712, 400]), 48: L([540, 1270, 540], [1540, 660, 520]),
 };
 const SP = { ref: L([540, 700, 470], [500, 620, 620]), opt: (i) => (tall ? [540 + (i % 2 ? 176 : -176), 1050 + (i > 1 ? 350 : 0), 322] : [1230 + (i % 2) * 350, 450 + (i > 1 ? 350 : 0), 322]) };
-const PAIR = { lx: L(300, 560), rx: L(780, 1360), top: L(690, 440), bot: L(1130, 760), s: L(430, 400) };
+const PAIR = { lx: L(300, 560), rx: L(780, 1360), top: L(690, 425), bot: L(1130, 765), s: L(430, 335) };
 const MEM = { order: ['key', 'duck', 'can', 'ball', 'cube'], pos: (i) => (tall ? (i < 3 ? [540 + (i - 1) * 316, 800] : [540 + (i - 3.5) * 340, 1160]) : [960 + (i - 2) * 364, 600]), s: L(276, 340) };
 const REC = { pos: (i) => (tall ? [262, 850 + i * 172] : [960 + (i - 2) * 340, 660]), s: L(150, 262) };
 const DG = { pos: (i) => [L(540, 500) + (i - 1) * L(312, 276), L(790, 570)], s: L(1, .88) };
@@ -115,7 +115,7 @@ const BTN = L([540, 1262, 800, 156], [560, 730, 640, 136]);
 const field = (id, x, y, w, h, z = 2) => draw(id, { x, y, w, h, ax: '0px', ay: '0px', z });
 const full = (id) => field(id, 0, 0, W, HH);
 let shI = 0; const shade = (x, y, w, o = 1) => { if (shI < 8) draw('sh' + shI++, { x, y, w, h: w * .2, o }); };
-const ringAt = (id, f, a, x, y, s, c = 'var(--green)') => { if (f < a || f > a + 26) return; const t = pr(f, a, a + 26, E.out); const n = draw(id, { z: 10, x, y, s: s * mix(.45, 1.15, t) / 400, o: 1 - pr(f, a + 8, a + 26, E.in) }); n.style.borderColor = c; n.style.borderWidth = mix(46, 6, t) + 'px'; };
+const ringAt = (id, f, a, x, y, s, c = 'var(--green)', tile = false) => { if (f < a || f > a + 26) return; const t = pr(f, a, a + 26, E.out); const n = draw(id, { z: 10, x, y, s: s * (tile ? mix(.9, 1.16, t) : mix(.45, 1.05, t)) / 400, o: 1 - pr(f, a + 8, a + 26, E.in) }); n.style.borderColor = c; n.style.borderWidth = mix(46, 6, t) + 'px'; n.style.borderRadius = tile ? '18%' : '50%'; };
 
 function pattern(f) {
   const out = pr(f, 104, 124, E.inX), [qx, qy] = A.pos(5);
@@ -135,16 +135,16 @@ function pattern(f) {
     if (f >= 66) draw('p5', { x: mix(W + 220, tx, pr(f, 66, H.ballLand, (t) => t)), y: mix(ty - L(330, 230), ty - 8, d), w: A.s, h: A.s, s: mix(1.35, .8, d) * (ts * 300 / (A.s * 1.02)), sx: 1 + bs + str, sy: 1 - bs - str, ry: turn * 180, r: (1 - d) * 60 });
   } else draw('n3', { x: tx, y: ty, s: ts, ry: turn * 180 - 180 });
   const qJ = hop(f, H.ballLand + 4, 26, 70), qK = squash(f, H.ballLand + 30, .12) + squash(f, H.ballLand, .06); draw(f < H.ballLand + 4 ? 'quo-thinking' : 'quo-celebrate', { x: L(540, 960), y: L(1545, 905) + qJ + out * 900 + wob(f, 0, 5), w: L(400, 330), h: L(400, 330), sx: 1 + qK, sy: 1 - qK, r: wob(f, 1, 2.5) });
-  ringAt('ring', f, H.ballLand, qx, qy, A.s * 1.9);
+  ringAt('ring', f, H.ballLand, qx, qy, A.s, undefined, true);
 }
 function numbers(f) {
   const list = [[3, H.num1], [6, H.num2], [12, H.num3], [24, H.num4]], hit = squash(f, H.slam48, 1, 3.6, 7);
   for (const [n, a] of list) {
     if (f < a) continue; const [x, y, s] = NUM[n], sp = n === 3 ? 1 : spring(f, a, 2.8, 9), k = n === 3 ? squash(f, 128, .1) : squash(f, a + 7, .16);
-    draw('n' + n, { x, y: y + (1 - sp) * 260 - hit * 46 + wob(f, n, 3), s: s / 300 * clamp(sp, 0, 1.2), sx: 1 + k, sy: 1 - k, r: (1 - sp) * -14 + hit * (x < NUM[48][0] ? -4 : 4) });
+    draw('n' + n, { x, y: y + (1 - sp) * 260 - hit * 46 + wob(f, n, 3), s: s / 300 * clamp(sp, 0, 1.01), sx: 1 + k * .4, sy: 1 - k, r: (1 - sp) * -14 + hit * (x < NUM[48][0] ? -4 : 4) });
   }
   const [x, y, s] = NUM[48];
-  if (f >= H.numQ && f < H.slam48) { const sp = spring(f, H.numQ, 3, 10), j = pr(f, H.slam48 - 22, H.slam48, E.in) * Math.sin(f * 1.5) * 7; draw('q', { x: x + j, y, s: s / 300 * sp, r: j * .4 }); }
+  if (f >= H.numQ && f < H.slam48) { const sp = spring(f, H.numQ, 3, 10), j = pr(f, H.slam48 - 22, H.slam48, E.in) * Math.sin(f * 1.5) * 7; draw('q', { x: x + j, y, s: s / 300 * Math.min(sp, 1.01), r: j * .4 }); }
   if (f >= H.slam48 - 9) { const d = pr(f, H.slam48 - 9, H.slam48, E.in), k = squash(f, H.slam48, .2); draw('n48', { x, y: y - (1 - d) * 200, s: s / 300 * mix(2.6, 1, d), sx: 1 + k, sy: 1 - k, r: (1 - d) * -16, o: clamp(d * 4) }); }
 }
 // the big key drags the yellow field across the frame, then swings back to become the question
@@ -170,19 +170,19 @@ function spatial(f) {
   }
   if (f < 425) { draw('t-key', { x: k.kx, y: k.ky + (f > 298 ? wob(f, 1, 7) : 0), w: k.ks, h: k.ks, r: k.r + (f > 298 ? wob(f, 0, 3, 90) : 0) }); }
   else { const x = mix(rx, ox, lift), y = mix(ry, oy, lift) - Math.sin(lift * Math.PI) * 160, kq = squash(f, H.keyLand, .2); draw('t-key', { x, y, w: mix(rs, K, lift), h: mix(rs, K, lift), r: lift * 90, sx: 1 + kq, sy: 1 - kq }); }
-  ringAt('ring', f, H.keyLand, ox, oy, os * 1.9);
+  ringAt('ring', f, H.keyLand, ox, oy, os, undefined, true);
 }
 function pair(f) {
   const { lx, rx, top, bot, s } = PAIR, drop = pr(f, H.stomp, H.stomp + 18, E.in) * HH * 1.15, shake = f >= H.stomp ? squash(f, H.stomp, 26, 7, 10) : 0;
   if (f >= H.iris + 22) field('greenF', 0, drop, W, HH + 4, 3);
-  say('tPair', f, 496, 1e4, { x: W / 2, y: HY + drop + shake });
+  say('tPair', f, 496, H.stomp - 2, { x: W / 2, y: HY + drop + shake });
   const Y = (y) => y + drop + shake;
   // left: glove finds its hand
   const hs = spring(f, 496, 2.6, 8), gl = pr(f, 520, H.gloveLand, E.in), gk = squash(f, H.gloveLand, .22), gin = spring(f, 504, 2.6, 8);
   shade(lx, Y(bot + s * .5), s * .8);
   if (f < H.gloveLand) draw('t-hand', { x: lx, y: Y(bot + (1 - hs) * 300), w: s * .92, h: s * .92, s: 1, r: wob(f, 0, 6, 40) });
   draw('t-glove', { x: lx - (1 - gin) * L(700, 1000), y: Y(mix(top, bot, gl) + (f > 552 ? wob(f, 3, 5) : 0)), w: s, h: s, sx: 1 + gk, sy: 1 - gk, r: mix(-10, 0, gl) + (f > 552 ? wob(f, 2, 4, 60) : 0) });
-  ringAt('ring', f, H.gloveLand, lx, bot, s * 1.5, '#fff');
+  ringAt('ring', f, H.gloveLand, lx, bot, s * 1.12, '#fff');
   // right: the sock needs one too. The carried tile arrives from the key puzzle and turns over.
   const [ox, oy, os] = selPos(1e4), go = pr(f, 492, 518, E.io), flip = pr(f, H.footIn - 14, H.footIn, E.io), tk = squash(f, H.footIn, .16), tl = f < H.footIn ? Math.sin(f * 1.2) * 5 * pr(f, 556, 570) * (1 - pr(f, 570, 576)) : 0;
   const tx = mix(ox, rx, go), ty = mix(oy, bot, go), ts = mix(os, s * .98, go) / 300;
@@ -195,12 +195,12 @@ function pair(f) {
   const sin = spring(f, 512, 2.6, 8), sd = pr(f, 592, H.sockLand, E.in), sk = squash(f, H.sockLand, .24), up = pr(f, 628, 646, E.out), dn = pr(f, 646, H.stomp, E.in), jump = up * (1 - dn), st = squash(f, H.stomp, .4);
   const antsy = f > 550 && f < 592 ? hop(f, 552 + Math.floor((f - 552) / 18) * 18, 18, 34) : 0, crouch = .16 * pr(f, 618, 626) * (1 - pr(f, 626, 632));
   draw('t-sock', { x: rx + (1 - sin) * L(700, 1000), y: Y(mix(top, bot, sd) + antsy - jump * L(300, 210)), w: s, h: s, s: 1 + jump * .25, sx: 1 + sk + st + crouch, sy: 1 - sk - st - crouch, r: mix(8, 0, sd) - jump * 14 });
-  ringAt('ring2', f, H.sockLand, rx, bot, s * 1.5, '#fff');
+  ringAt('ring2', f, H.sockLand, rx, bot, s * 1.12, '#fff');
 }
 function memory(f) {
   full('white'); const { s } = MEM, hide = f >= H.hide;
   say('tRem', f, 680, H.hide - 4, { x: W / 2, y: HY }); say('tDuck', f, H.hide + 8, S.recap[0] - 4, { x: W / 2, y: HY + L(16, 0) }, 2);
-  if (f < H.hide + 12 && f > 684) { const w = L(760, 900); draw('timer', { x: W / 2 - w / 2, y: L(1400, 860), w, ax: '0px', s: 1, sx: Math.max(.003, 1 - (f - 705 < 0 ? 0 : (f - 705) / (H.hide - 705))), o: pr(f, 684, 696) }); }
+  if (f < H.hide - 1 && f > 684) { const w = L(760, 900); draw('timer', { x: W / 2 - w / 2, y: L(1400, 860), w, ax: '0px', s: 1, sx: Math.max(.003, 1 - (f - 705 < 0 ? 0 : (f - 705) / (H.hide - 705))), o: pr(f, 684, 696) }); }
   MEM.order.forEach((n, i) => {
     const [x, y] = MEM.pos(i), land = H.toysLand + i * 7, up = pr(f, land - 26, land - 9, E.out), d = pr(f, land - 9, land, E.in), k = squash(f, land, .26), tap = f > 724 && f < H.hide ? hop(f, 726 + i * 5, 16, 26) : 0;
     const go = pr(f, H.hide + i * 2, H.hide + 12 + i * 2, E.inBack), duck = n === 'duck', can = n === 'can';
@@ -213,7 +213,7 @@ function memory(f) {
       const p = { x: mix(X, ex, go2) + (open < 1 ? j : 0), y: mix(Y0, ey, go2) - Math.sin(go2 * Math.PI) * 60, s: mix(s1, es, go2) / 300 * sp, sx: 1 + kc, sy: 1 - kc };
       if (f < a || f >= H.recap5) return;
       if (open < .5) draw('q', { ...p, ry: open * 180, r: j * .4 }); else draw('rt4', { ...p, ry: open * 180 - 180 });
-      ringAt('ring', f, H.canIn, X, Y0, s1 * 1.9);
+      ringAt('ring', f, H.canIn, X, Y0, s1, undefined, true);
     }
   });
 }
@@ -227,10 +227,13 @@ function recap(f) {
     const lt = pr(f, a + 2, a + 20, E.expo); draw('rl' + i, { x: L(380 + (1 - lt) * 60, x), y: L(y, y + 190 + (1 - lt) * 40), ax: L('0%', '-50%'), o: lt });
   });
   // night opens inside each tile, one after another, then spreads until the frame is dark
+  let edge = -1e4; // far edge of the panel before: when the next one comes close, it tucks under, so no slit shows
   if (f >= H.flip) RECAP.forEach((_, i) => {
     const [x, y] = REC.pos(i), a0 = H.flip + i * 3, g = pr(f, a0, a0 + 8, E.out), t = pr(f, a0 + 4, a0 + 18, E.io), t2 = pr(f, a0 + 5, a0 + 18, E.io), c = s * g; if (f <= a0) return;
-    const [x0, y0, x1, y1] = tall ? [0, i === 0 ? 0 : y - 92, W, i === 4 ? HH : y + 92] : [i === 0 ? 0 : x - 176, 0, i === 4 ? W : x + 176, HH], tx = tall ? t : t2, ty = tall ? t2 : t;
-    field('band' + i, mix(x - c / 2, x0, tx), mix(y - c / 2, y0, ty), mix(c, x1 - x0, tx), mix(c, y1 - y0, ty), 450).style.borderRadius = (1 - Math.min(t, t2)) * 44 + 'px';
+    const [x0, y0, x1, y1] = tall ? [-90, i === 0 ? -90 : y - 260, W + 90, i === 4 ? HH + 90 : y + 104] : [i === 0 ? -90 : x - 500, -90, i === 4 ? W + 90 : x + 200, HH + 90], tx = tall ? t : t2, ty = tall ? t2 : t;
+    let l = mix(x - c / 2, x0, tx), top = mix(y - c / 2, y0, ty); const rt = l + mix(c, x1 - x0, tx), bt = top + mix(c, y1 - y0, ty);
+    if (tall && top - edge < 26) top = Math.min(top, edge - 50); if (!tall && l - edge < 26) l = Math.min(l, edge - 50); edge = tall ? bt : rt;
+    field('band' + i, l, top, rt - l, bt - top, 450).style.borderRadius = (1 - Math.min(t, t2)) * 44 + 'px';
   });
 }
 function score(f) {
@@ -238,10 +241,10 @@ function score(f) {
   const locks = [H.lock1, H.lock2, H.lock3], out = 0;
   draw('sampleL', { x: DG.pos(1)[0], y: L(530, 350), o: pr(f, 1092, 1106) });
   // Quo sits on the windows with the padlock, then jumps when the last digit lands
-  const qx = L(200, 960), qy0 = L(1150, 852), qs = L(255, 225), inn = spring(f, 1098, 2.4, 8), J = hop(f, H.lock3 + 2, 26, 44), J2 = hop(f, H.lock3 + 44, 24, 30), qk = squash(f, H.lock3 + 28, .16) + squash(f, H.lock3 + 68, .1) + .12 * pr(f, H.lock3 - 14, H.lock3) * (f < H.lock3 + 2 ? 1 : 0);
+  const qx = L(200, 930), qy0 = L(1150, 845), qs = L(255, 205), inn = Math.min(1.01, spring(f, 1098, 2.4, 8)), J = hop(f, H.lock3 + 2, 26, L(44, 12)), J2 = hop(f, H.lock3 + 44, 24, L(30, 8)), qk = squash(f, H.lock3 + 28, .16) + squash(f, H.lock3 + 68, .1) + .12 * pr(f, H.lock3 - 14, H.lock3) * (f < H.lock3 + 2 ? 1 : 0);
   for (let i = 0; i < 3; i++) {
     const [x, y] = DG.pos(i), a = locks[i], sp = spring(f, S.score[0] - 6 + i * 4, 2.6, 8), k = squash(f, a, .16), t = clamp((f - S.score[0]) / (a - S.score[0]));
-    const n = draw('dg' + i, { x, y: y + (1 - sp) * 200, s: DG.s * sp, sx: 1 + k, sy: 1 - k }), pos = 11 * (1 - (1 - t) ** 2.2);
+    const n = draw('dg' + i, { x, y: y + (1 - Math.min(sp, 1.05)) * 200, s: DG.s * Math.min(sp, 1.02), sx: 1 + k, sy: 1 - k }), pos = 11 * (1 - (1 - t) ** 2.2);
     n.firstChild.style.transform = `translateY(${-366 * (pos + (f >= a ? squash(f, a, .05) : 0))}px)`; n.style.borderColor = f >= a ? '#58cc02' : '#2f3b38';
   }
   const cs = pr(f, 1090, 1122, E.io), c = draw('curve', { x: CV[0], y: CV[1], o: pr(f, 1088, 1096) }); c.querySelector('#cl').setAttribute('stroke-dashoffset', 1 - cs);
@@ -250,7 +253,7 @@ function score(f) {
   const yk = squash(f, H.lock3, .3); c.querySelector('#youT').setAttribute('transform', `translate(0 ${sY(sweep) - 14}) scale(${1 + yk} ${1 - yk})`); c.querySelector('#you path').setAttribute('d', `M0 ${sY(sweep) - 14} V${CH}`);
   c.querySelector('#cpr').setAttribute('width', sX(120) * fill);
   draw(f < H.lock3 ? 'quo-lock' : 'quo-celebrate', { x: qx, y: qy0 + (1 - inn) * 900 + J + J2 + wob(f, 0, 4), w: qs, h: qs, sx: 1 + qk, sy: 1 - qk, r: wob(f, 1, 2.5), z: 900 });
-  say('tComp', f, 1192, 1e4, { x: W / 2, y: L(400, 180) }); draw('fineS', { x: W / 2, y: L(1510, 985), o: pr(f, 1096, 1110) });
+  say('tComp', f, 1192, 1e4, { x: W / 2, y: L(400, 180) }); draw('fineS', { x: W / 2, y: L(1510, 992), o: pr(f, 1110, 1120) });
   // green rises out of the curve and fills the frame
   if (f >= H.flood - 14) { const t = pr(f, H.flood - 14, S.end[0], E.in); const h = mix(0, HH * 1.02, t); field('greenF', 0, HH - h, W, h + 4); els.get('greenF').style.zIndex = 950; }
 }
@@ -265,11 +268,11 @@ function end(f) {
   const TX = L(540, 640), TY = L(985, 440); if (f >= 1350) {
     const n = L('tSharp', 'tSharp'); say(n, f, 1350, 1e4, { x: L(540, 240), y: TY, ax: L('-50%', '0%') }, 5);
     // the carried "?" lands as the last character of the headline
-    const [x, y, s] = [SLOT.x, SLOT.y, L(158, 146)], a = H.qLand, d = pr(f, a - 14, a, E.in), k = squash(f, a, .24); if (f >= a - 14) draw('q', { x: mix(W + 200, x, pr(f, a - 14, a, (t) => t)), y: mix(y - 230, y, d) + hop(f, H.tap + 8, 26, 34), s: s / 300, sx: 1 + k, sy: 1 - k, r: mix(-120, 8, d) + wob(f, 1, 3, 130) }); ringAt('ring', f, a, x, y, 330);
+    const [x, y, s] = [SLOT.x, SLOT.y, L(158, 146)], a = H.qLand, d = pr(f, a - 14, a, E.in), k = squash(f, a, .24); if (f >= a - 14) draw('q', { z: f < a ? 19 : undefined, x: mix(L(W + 200, 1450), x, d), y: y + (1 - d) * 30 + hop(f, H.tap + 8, 20, 8), s: s / 300, sx: 1 + k, sy: 1 - k, r: mix(98, 8, d) + wob(f, 1, 3, 130) });
   }
   draw('btn', { x: mix(W / 2, bx, t), y: mix(HH / 2, by, t) + press * 12, w: mix(W + 100, bw, t), h: mix(HH + 100, bh, t), sx: 1 + bk, sy: 1 - bk });
   const b = els.get('btn'); b.style.color = `rgba(11,17,16,${pr(f, H.button - 8, H.button + 4)})`; b.style.boxShadow = `0 ${14 - press * 12}px 0 #58a700`; b.style.borderRadius = mix(10, 44, t) + 'px';
-  if (f >= H.tap && f < H.tap + 30) { const g = pr(f, H.tap, H.tap + 30, E.out); const p = draw('pulse', { x: bx, y: by, w: bw + g * 110, h: bh + g * 110, o: 1 - pr(f, H.tap + 8, H.tap + 30, E.in) }); p.style.borderRadius = 44 + g * 55 + 'px'; p.style.borderWidth = mix(26, 4, g) + 'px'; }
+  if (f >= H.tap && f < H.tap + 30) { const g = pr(f, H.tap, H.tap + 30, E.out); const p = draw('pulse', { x: bx, y: by, w: bw + g * 24, h: bh + g * 24, o: 1 - pr(f, H.tap + 8, H.tap + 30, E.in) }); p.style.borderRadius = 44 + g * 12 + 'px'; p.style.borderWidth = mix(14, 4, g) + 'px'; }
   draw('fineE', { x: L(540, 240), y: L(1432, 885), ax: L('-50%', '0%'), o: pr(f, H.button + 2, H.button + 16) });
 }
 
@@ -286,7 +289,7 @@ window.seek = (f) => {
   if (f >= S.recap[0] && f < S.score[0]) recap(f);
   if (f >= S.score[0] && f < S.end[0]) score(f);
   if (f >= S.end[0]) end(f);
-  const g = pr(f, S.end[0] + 14, H.quoIn + 10, E.io), dark = f >= S.score[0] - 14 && f < H.flood + 13;
+  const g = pr(f, S.end[0] + 14, H.quoIn + 10, E.io), dark = f >= S.score[0] - 18 && f < H.flood + 13;
   draw(dark ? 'logoR' : 'logo', { x: mix(L(540, 210), L(540, 460), g), y: mix(L(262, 82), L(322, 150), g), w: mix(L(300, 270), L(540, 440), g), h: mix(L(64, 57), L(113, 92), g), z: 980 });
   for (const [id, n] of els) if (!used.has(id)) n.style.display = 'none';
 };

@@ -7,8 +7,8 @@ html, body { background: #fff; overflow: hidden; }
 .el > img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .tile { width: 300px; height: 300px; border-radius: 52px; background: #fff; border: 7px solid #e5e5e5; border-bottom-width: 18px; display: grid; place-items: center; font-weight: 900; font-size: 176px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 .tile img { width: 78%; height: 78%; object-fit: contain; }
-.tile.q { background: #ddf4ff; border: 9px dashed #84d8ff; color: #1899d6; }
-.tile.sel { background: #ddf4ff; border-color: #84d8ff; color: #1899d6; }
+.tile.q { background: #ddf4ff; border: 9px dashed #84d8ff; color: #0b6ca3; }
+.tile.sel { background: #ddf4ff; border-color: #84d8ff; color: #0b6ca3; }
 .tile.dark { background: #161e1c; border-color: #2f3b38; color: #fff; overflow: hidden; }
 .shadow { width: 200px; height: 44px; border-radius: 50%; background: radial-gradient(closest-side, rgba(11,17,16,.26), rgba(11,17,16,0)); }
 .disc { width: 200px; height: 200px; border-radius: 50%; }
