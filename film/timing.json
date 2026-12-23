@@ -1,0 +1,78 @@
+{
+ "fps": 60,
+ "frames": 1680,
+ "bpm": 120,
+ "beat": 30,
+ "scenes": {
+  "pattern": [
+   0,
+   120
+  ],
+  "numbers": [
+   120,
+   270
+  ],
+  "spatial": [
+   270,
+   492
+  ],
+  "pair": [
+   492,
+   672
+  ],
+  "memory": [
+   672,
+   885
+  ],
+  "recap": [
+   885,
+   1080
+  ],
+  "score": [
+   1080,
+   1320
+  ],
+  "end": [
+   1320,
+   1680
+  ]
+ },
+ "drop": 1080,
+ "hits": {
+  "ballLand": 90,
+  "num1": 120,
+  "num2": 135,
+  "num3": 150,
+  "num4": 165,
+  "numQ": 180,
+  "slam48": 240,
+  "keyWipe": 258,
+  "opt": 300,
+  "wrong1": 390,
+  "wrong2": 405,
+  "wrong3": 420,
+  "keyLand": 450,
+  "iris": 468,
+  "gloveLand": 540,
+  "footIn": 585,
+  "sockLand": 615,
+  "stomp": 660,
+  "toysLand": 690,
+  "hide": 765,
+  "canIn": 870,
+  "recap1": 900,
+  "recap2": 907,
+  "recap3": 915,
+  "recap4": 922,
+  "recap5": 930,
+  "flip": 1050,
+  "lock1": 1125,
+  "lock2": 1155,
+  "lock3": 1185,
+  "flood": 1304,
+  "button": 1343,
+  "quoIn": 1350,
+  "qLand": 1395,
+  "tap": 1500
+ }
+}

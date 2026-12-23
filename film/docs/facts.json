@@ -1,0 +1,20 @@
+{
+  "source_note": "Every claim on screen comes from the live site or the code that renders it. Checked 2026-12-23.",
+  "url": "https://knowyouriq.edgemail.workers.dev/",
+  "claims": [
+    { "on_screen": "25 puzzles. Five skills.", "source": "25 picture puzzles across five skills. About 10 minutes.", "where": "landing page, under the headline" },
+    { "on_screen": "About 10 minutes.", "source": "25 picture puzzles across five skills. About 10 minutes.", "where": "landing page, under the headline" },
+    { "on_screen": "Patterns / Number series / Spatial / Verbal / Memory", "source": "SKILL_LABELS", "where": "src/lib/questions.ts" },
+    { "on_screen": "What comes next? cube ball cube ball cube ? = ball", "source": "question p1", "where": "src/lib/questions.ts" },
+    { "on_screen": "What comes next? 3 6 12 24 ? = 48", "source": "question n2", "where": "src/lib/questions.ts" },
+    { "on_screen": "Which one is the same toy, only turned?", "source": "question s1, answer key@90", "where": "src/lib/questions.ts" },
+    { "on_screen": "Finish the pair: glove/hand, sock/foot", "source": "question v1", "where": "src/lib/questions.ts" },
+    { "on_screen": "Which one came right after the duck? = watering can", "source": "question m5", "where": "src/lib/questions.ts" },
+    { "on_screen": "Sample report, made-up values: 120", "source": "An example with made-up values, to show what your report looks like. (SAMPLE.estimate = 120)", "where": "landing page, sample report" },
+    { "on_screen": "See how you compare", "source": "Your estimate, its likely range, and how you compare with other test takers.", "where": "landing page, step 2" },
+    { "on_screen": "An estimate for education and entertainment, not a clinical assessment.", "source": "Your result is an estimate of reasoning ability from an online test, for education and entertainment. It is not a clinical assessment.", "where": "landing page, last line" },
+    { "on_screen": "How sharp are you today?", "source": "How sharp are you today?", "where": "landing page headline" },
+    { "on_screen": "Get started", "source": "Get started", "where": "landing page button" },
+    { "on_screen": "Free to take. Score and report: $3.99 for 7 days, then $39.99 every 4 weeks until you cancel.", "source": "Free to take. Your score and report need a paid plan, $3.99 to start. / $3.99 today for 7 days. Then $39.99 every 4 weeks until you cancel.", "where": "landing page caption and plan section" }
+  ]
+}
